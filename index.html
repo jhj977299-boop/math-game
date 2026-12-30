@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>중2 수학 랜드마크 리그전</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e293b, #020617);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    /* 시원한 정사각형 8 x 8 (총 28칸) 외곽 보드판 */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(84px, 1fr));
+      gap: 6px;
+      aspect-ratio: 1 / 1;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .tile {
+      position: relative;
+      border-radius: 14px;
+      padding: 8px;
+      transition: transform 0.2s, box-shadow 0.2s, background-color 0.4s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+    }
+    .tile:hover {
+      transform: translateY(-2px);
+    }
+    .tile-stolen {
+      animation: stealFlash 0.9s ease-in-out;
+    }
+    @keyframes stealFlash {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      30% { transform: scale(1.08); filter: brightness(1.6); box-shadow: 0 0 28px #facc15; }
+      60% { transform: scale(0.96); filter: brightness(1.2); }
+    }
+    .piece-spotlight {
+      box-shadow: 0 0 0 4px #facc15, 0 0 26px rgba(250, 204, 21, 0.95) !important;
+      z-index: 20;
+    }
+    .travel-target {
+      animation: pulseCyan 1.1s infinite;
+      cursor: pointer;
+    }
+    @keyframes pulseCyan {
+      0%, 100% { box-shadow: 0 0 0 3px #22d3ee, 0 0 14px #22d3ee; }
+      50% { box-shadow: 0 0 0 5px #67e8f9, 0 0 26px #06b6d4; }
+    }
+    .coin-float {
+      animation: floatUp 1.5s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(8px) scale(0.9); }
+      20% { opacity: 1; transform: translateY(0) scale(1.15); }
+      100% { opacity: 0; transform: translateY(-34px) scale(1); }
+    }
+    .bldg-drop {
+      animation: dropIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes dropIn {
+      0% { transform: translateY(-22px) scale(1.3); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .dice-roll {
+      animation: shakeDice 0.45s ease-in-out;
+    }
+    @keyframes shakeDice {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-18deg) scale(1.15); }
+      50% { transform: rotate(18deg) scale(1.2); }
+      75% { transform: rotate(-10deg) scale(1.1); }
+    }
+    .news-banner {
+      animation: popCenter 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popCenter {
+      0% { transform: translate(-50%, -50%) scale(0.75); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-3">
+
+  <!-- 긴급 돌발 속보 화면 중앙 배너 -->
+  <div id="breakingBanner" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[60] w-[94vw] max-w-4xl rounded-3xl border-4 border-amber-300 bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 text-white font-black text-center py-8 px-8 text-2xl sm:text-4xl leading-snug shadow-2xl news-banner"></div>
+
+  <!-- 상단 헤더 -->
+  <header class="w-full mb-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-700 rounded-2xl px-4 py-2.5 shadow-xl">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-black text-xl shadow">M</div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-black tracking-tight text-white">중2 수학 랜드마크 리그전</h1>
+        <p class="text-[11px] sm:text-xs text-slate-400">28칸 정사각형 보드 · 3분 돌발 속보 · 5분 모둠전 · 중복 없는 실시간 문제</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-sm font-black text-amber-300 flex items-center gap-1.5">
+        <span>⏱</span>
+        <span id="gameTimerDisplay">20:00</span>
+      </div>
+      <button id="btnBgm" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold transition cursor-pointer">🎵 BGM ON</button>
+      <button id="btnSound" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold transition cursor-pointer">🔊 효과음 ON</button>
+      <button id="btnRestart" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold transition cursor-pointer">↺ 처음부터</button>
+    </div>
+  </header>
+
+  <!-- 1단계: 시작 화면 (팀 설정) -->
+  <section id="setupScreen" class="max-w-3xl mx-auto mt-10 bg-slate-900/95 border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl">
+    <div class="text-center mb-6">
+      <span class="inline-block px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-black mb-2">공개수업 정사각형 보드 에디션</span>
+      <h2 class="text-2xl sm:text-3xl font-black text-white">참가 모둠을 설정해 주세요!</h2>
+      <p class="text-slate-400 text-sm mt-1">초기 보유금 <strong class="text-amber-300">1,000코인</strong>으로 시작합니다. (총 28칸 정사각형 보드판)</p>
+    </div>
+
+    <!-- 실시간 태블릿 동시 접속 (방 코드) 패널 -->
+    <div class="mb-6 p-4 rounded-2xl bg-indigo-950/60 border-2 border-indigo-400/50 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-sm font-black text-indigo-200">📡 태블릿 동시 접속 모드 (선택)</div>
+        <div id="syncStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-800 text-xs font-bold text-slate-300">오프라인(단일 기기)</div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input id="roomCodeInput" type="text" placeholder="방 코드 (예: MATH1)" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-indigo-400/60 text-white font-black uppercase focus:outline-none focus:border-amber-400" />
+        <button id="btnCreateRoom" class="py-2.5 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-black text-sm cursor-pointer">🏠 방 만들기(호스트)</button>
+        <button id="btnJoinRoom" class="py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm cursor-pointer">📱 태블릿 참여하기</button>
+      </div>
+      <!-- QR코드 자동 생성 영역 (호스트 방 생성 시 표시) -->
+      <div id="qrBox" class="hidden mt-3 p-4 rounded-2xl bg-white text-slate-900 flex flex-col sm:flex-row items-center gap-4 border-4 border-indigo-400 shadow-lg">
+        <img id="qrImage" src="" alt="학생 접속 QR코드" class="w-36 h-36 rounded-xl border border-slate-300 bg-white shrink-0" />
+        <div class="text-center sm:text-left space-y-2 w-full">
+          <div class="text-base font-black text-indigo-700">📸 학생 태블릿으로 QR코드를 스캔하세요!</div>
+          <div id="qrWarning" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 p-2 rounded-lg">
+            ⚠️ 현재 미리보기(임시 주소) 상태입니다! <b>Netlify / GitHub Pages</b>에 이 파일을 올린 뒤, 아래 칸에 실제 <b>https://...</b> 주소를 입력하면 정상 QR코드가 생성됩니다.
+          </div>
+          <div class="flex gap-1.5">
+            <input id="customBaseUrl" type="text" placeholder="배포 주소 입력 (예: https://my-game.netlify.app)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500" />
+            <button id="btnUpdateQr" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-black cursor-pointer">적용</button>
+          </div>
+          <div id="qrUrlText" class="text-xs font-bold text-slate-600 break-all bg-slate-100 p-2 rounded-lg"></div>
+          <button id="btnCopyRoomUrl" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black cursor-pointer">📋 접속 주소 복사</button>
+        </div>
+      </div>
+      <div id="roleSelectBox" class="hidden pt-2 border-t border-indigo-500/30">
+        <div class="text-xs font-bold text-indigo-200 mb-2">내 태블릿이 담당할 모둠을 선택하세요:</div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <button data-role="host" class="role-btn py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">선생님(전체)</button>
+          <button data-role="0" class="role-btn py-2 rounded-xl bg-rose-600 text-white text-xs font-black cursor-pointer">1모둠</button>
+          <button data-role="1" class="role-btn py-2 rounded-xl bg-sky-600 text-white text-xs font-black cursor-pointer">2모둠</button>
+          <button data-role="2" class="role-btn py-2 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer">3모둠</button>
+          <button data-role="3" class="role-btn py-2 rounded-xl bg-amber-600 text-white text-xs font-black cursor-pointer">4모둠</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+      <div class="p-3 rounded-2xl bg-slate-800 border border-rose-500/50">
+        <label class="text-xs font-bold text-rose-300">1모둠 (빨강)</label>
+        <input id="pName0" type="text" value="1모둠" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-white font-bold focus:outline-none focus:border-rose-400" />
+      </div>
+      <div class="p-3 rounded-2xl bg-slate-800 border border-sky-500/50">
+        <label class="text-xs font-bold text-sky-300">2모둠 (파랑)</label>
+        <input id="pName1" type="text" value="2모둠" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-white font-bold focus:outline-none focus:border-sky-400" />
+      </div>
+      <div class="p-3 rounded-2xl bg-slate-800 border border-emerald-500/50">
+        <label class="text-xs font-bold text-emerald-300">3모둠 (초록)</label>
+        <input id="pName2" type="text" value="3모둠" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-white font-bold focus:outline-none focus:border-emerald-400" />
+      </div>
+      <div class="p-3 rounded-2xl bg-slate-800 border border-amber-500/50">
+        <label class="text-xs font-bold text-amber-300">4모둠 (노랑)</label>
+        <input id="pName3" type="text" value="4모둠" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-white font-bold focus:outline-none focus:border-amber-400" />
+      </div>
+    </div>
+
+    <div class="mb-6">
+      <div class="text-xs font-bold text-slate-300 mb-2 text-center">수업 시간 선택</div>
+      <div class="flex justify-center gap-2 flex-wrap">
+        <button data-min="15" class="time-opt px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm font-bold hover:border-amber-400 cursor-pointer">15분</button>
+        <button data-min="20" class="time-opt px-4 py-2 rounded-xl bg-amber-400 text-slate-950 border border-amber-300 text-sm font-black cursor-pointer">20분</button>
+        <button data-min="30" class="time-opt px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm font-bold hover:border-amber-400 cursor-pointer">30분</button>
+        <button data-min="40" class="time-opt px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm font-bold hover:border-amber-400 cursor-pointer">40분</button>
+      </div>
+    </div>
+
+    <button id="btnGoOrder" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 hover:brightness-110 text-slate-950 font-black text-xl shadow-xl transition cursor-pointer">
+      🎲 순서 뽑기로 이동!
+    </button>
+  </section>
+
+  <!-- 2단계: 순서 뽑기 화면 -->
+  <section id="orderScreen" class="hidden max-w-3xl mx-auto mt-10 bg-slate-900/95 border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
+    <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">🏁 출발 순서를 정했습니다!</h2>
+    <p class="text-slate-400 text-sm mb-6">주사위 순서대로 첫 턴을 시작합니다.</p>
+    <div id="orderList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6"></div>
+    <button id="btnStartGame" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-500 hover:brightness-110 text-slate-950 font-black text-xl shadow-xl transition cursor-pointer">
+      🚀 게임 출발!
+    </button>
+  </section>
+
+  <!-- 3단계: 메인 게임 화면 -->
+  <main id="gameScreen" class="hidden w-full grid grid-cols-1 xl:grid-cols-12 gap-3">
+    <div class="xl:col-span-9 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-700 rounded-2xl px-4 py-2.5">
+        <div id="turnBanner" class="flex items-center gap-2 text-base sm:text-xl font-black"></div>
+        <div id="newsTicker" class="text-sm sm:text-lg font-black text-amber-300 truncate max-w-full sm:max-w-2xl">🎮 게임을 시작했습니다! 주사위를 굴려 주세요.</div>
+      </div>
+
+      <div class="relative bg-slate-900/80 border border-slate-700 rounded-3xl p-2.5 sm:p-3.5 shadow-2xl">
+        <div id="boardGrid" class="board-grid"></div>
+
+        <div class="pointer-events-none hidden sm:flex items-center justify-center absolute inset-0">
+          <div class="pointer-events-auto bg-slate-900/92 border-2 border-slate-600 rounded-3xl px-8 py-6 text-center shadow-2xl backdrop-blur-sm">
+            <div id="diceDisplay" class="text-6xl mb-2 inline-block select-none">🎲</div>
+            <div id="diceResultText" class="text-base font-bold text-slate-200 mb-4">주사위를 굴려 출발하세요!</div>
+            <button id="btnRollDice" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 font-black text-lg shadow-lg transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              주사위 굴리기!
+            </button>
+            <div id="diceTimerBadge" class="mt-2.5 px-3 py-1 rounded-full bg-slate-800 border border-amber-400/60 text-amber-300 text-sm font-black">⏱ 제한시간 10초</div>
+            <div id="feverBadge" class="hidden mt-3 px-4 py-1.5 rounded-full bg-rose-600 text-white text-sm font-black animate-pulse">🔥 속보 발동! 통행료 2배!</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sm:hidden flex items-center justify-between gap-3 bg-slate-900/90 border border-slate-700 rounded-2xl p-3">
+        <div class="flex items-center gap-2">
+          <span id="diceDisplayMob" class="text-3xl">🎲</span>
+          <span id="diceResultTextMob" class="text-xs font-bold text-slate-300">주사위를 굴리세요</span>
+        </div>
+        <button id="btnRollDiceMob" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-sm cursor-pointer">주사위 굴리기!</button>
+      </div>
+    </div>
+
+    <aside class="xl:col-span-3 space-y-3">
+      <div class="bg-slate-900/90 border border-slate-700 rounded-3xl p-4 shadow-xl">
+        <h3 class="text-base font-black text-slate-200 mb-3 flex items-center justify-between">
+          <span>🏆 실시간 순위</span>
+          <span class="text-xs text-slate-400">자산(코인+땅)</span>
+        </h3>
+        <div id="rankingList" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-700 rounded-3xl p-4 shadow-xl space-y-2.5">
+        <h3 class="text-sm font-black text-slate-300 mb-1">⚡ 선생님 빠른 도구</h3>
+        <button id="btnForceNews" class="w-full py-3 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-sm font-black transition cursor-pointer">📢 긴급 돌발 속보 발동</button>
+        <button id="btnForceGroup" class="w-full py-3 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-sm font-black transition cursor-pointer">⚔️ 모둠전 문제 출제</button>
+        <button id="btnNextTrack" class="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition cursor-pointer">⏭ 배경음악 바꾸기</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 모달: 일반 수학 퀴즈 -->
+  <div id="quizModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-4xl bg-slate-900 border-4 border-amber-400/80 rounded-3xl p-6 sm:p-9 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <span id="quizBadge" class="px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 text-sm sm:text-base font-black">기본 문제</span>
+        <span id="quizUnit" class="text-base sm:text-xl font-black text-cyan-300">단원명</span>
+        <span id="quizTimer" class="px-4 py-1.5 rounded-full bg-rose-600 text-white text-base sm:text-xl font-black">20초</span>
+      </div>
+      <div id="quizHint" class="text-xl sm:text-2xl font-black text-amber-100 bg-amber-500/20 border-2 border-amber-300 rounded-2xl px-6 py-4 text-center shadow-lg"></div>
+      <div id="quizQuestion" class="text-2xl sm:text-4xl font-black text-white leading-snug bg-slate-800/80 rounded-2xl p-6 border-2 border-slate-600"></div>
+      <div id="quizDiagram" class="hidden"></div>
+      <div id="quizChoices" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      <div class="hidden">
+        <button id="btnQuizHint"></button>
+      </div>
+      <div id="quizFeedback" class="hidden text-center text-xl sm:text-2xl font-black p-4 rounded-2xl"></div>
+      <div id="quizPostActions" class="hidden flex flex-wrap justify-center gap-3 pt-1"></div>
+    </div>
+  </div>
+
+  <!-- 모달: 상대방 땅 도착 큰 알림 -->
+  <div id="tollAlertModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-slate-900 border-4 border-rose-500 rounded-3xl p-8 text-center shadow-2xl space-y-5">
+      <div class="text-6xl">🚨</div>
+      <h3 id="tollAlertTitle" class="text-3xl sm:text-4xl font-black text-rose-400">상대 팀 땅에 도착!</h3>
+      <p id="tollAlertDesc" class="text-slate-100 text-lg sm:text-2xl font-bold leading-relaxed"></p>
+      <p class="text-base sm:text-xl text-amber-300 font-black">문제를 맞추면 통행료 <span class="underline">반값(50% 할인)</span>!</p>
+      <button id="btnTollProceed" class="w-full py-4 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xl sm:text-2xl cursor-pointer">문제 풀고 방어 도전!</button>
+    </div>
+  </div>
+
+  <!-- 모달: 코인 부족 시 내 땅 매각 -->
+  <div id="sellModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-slate-900 border-4 border-amber-400 rounded-3xl p-8 shadow-2xl space-y-5">
+      <h3 class="text-2xl sm:text-3xl font-black text-amber-300 text-center">💰 코인이 부족해요!</h3>
+      <p id="sellModalDesc" class="text-lg sm:text-xl text-slate-100 text-center font-bold"></p>
+      <div id="sellTileList" class="space-y-2.5 max-h-60 overflow-y-auto"></div>
+      <button id="btnSkipSell" class="w-full py-4 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white text-lg sm:text-xl font-black cursor-pointer">그냥 지나가기</button>
+    </div>
+  </div>
+
+  <!-- 모달: 모둠전 (중상 ↔ 상, 정답 팀 직접 선택) -->
+  <div id="groupModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-5xl bg-slate-900 border-4 border-indigo-400 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-5 text-center max-h-[95vh] overflow-y-auto">
+      <div class="flex items-center justify-center gap-3">
+        <span class="px-4 py-1.5 rounded-full bg-indigo-500 text-white text-sm sm:text-base font-black">⚔️ 모둠전 챌린지</span>
+        <span id="groupUnit" class="px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 text-sm sm:text-base font-black"></span>
+      </div>
+      <div id="groupHintBox" class="text-xl sm:text-2xl font-black text-amber-100 bg-amber-500/20 border-2 border-amber-300 rounded-2xl px-6 py-4 shadow-lg"></div>
+      <div id="groupQuestion" class="text-2xl sm:text-4xl font-black text-white leading-snug bg-slate-800 rounded-2xl p-7 border-2 border-slate-600"></div>
+      <div id="groupDiagram" class="hidden"></div>
+      <div id="groupAnswerBox" class="hidden text-2xl sm:text-3xl font-black text-emerald-300 bg-emerald-500/15 border-2 border-emerald-400/60 rounded-2xl p-4"></div>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button id="btnGroupHint" class="hidden"></button>
+        <button id="btnGroupReveal" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-lg cursor-pointer">👀 정답·해설 공개</button>
+        <button id="btnGroupFail" class="px-6 py-3.5 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-black text-lg cursor-pointer">아쉬워요 (닫기)</button>
+      </div>
+      <div class="pt-3 border-t border-slate-700 space-y-2.5">
+        <div id="groupWinnerLabel" class="text-base sm:text-xl font-black text-emerald-300">🏆 정답을 맞춘 팀을 선생님이 직접 선택해 주세요!</div>
+        <div id="groupWinnerBtns" class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl mx-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 상대 땅 뺏기 -->
+  <div id="stealModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-slate-900 border-4 border-emerald-400 rounded-3xl p-8 shadow-2xl space-y-5 text-center">
+      <h3 class="text-3xl sm:text-4xl font-black text-emerald-300">⚔️ 상대 팀 땅 뺏기!</h3>
+      <p id="stealDesc" class="text-lg sm:text-xl text-slate-100 font-bold"></p>
+      <div id="stealList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto"></div>
+      <button id="btnSkipSteal" class="w-full py-3.5 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white text-lg font-black cursor-pointer">건너뛰기</button>
+    </div>
+  </div>
+
+  <!-- 모달: 공통 이벤트 / 넌센스 퀴즈 / 종료 -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-slate-900 border-4 border-cyan-400 rounded-3xl p-8 text-center shadow-2xl space-y-5">
+      <div id="eventEmoji" class="text-6xl">🎉</div>
+      <h3 id="eventTitle" class="text-3xl sm:text-4xl font-black text-white">알림</h3>
+      <p id="eventDesc" class="text-slate-100 text-xl sm:text-2xl font-bold leading-relaxed"></p>
+      <div id="eventExtra" class="space-y-3"></div>
+      <button id="btnEventClose" class="w-full py-4 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xl sm:text-2xl font-black cursor-pointer">확인</button>
+    </div>
+  </div>
+
+  <!-- Firebase 실시간 동기화 모듈 (Firestore) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'math-landmark-league';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let roomUnsub = null;
+    let isRemoteUpdating = false;
+
+    window.multiState = {
+      enabled: false,
+      roomCode: '',
+      role: 'host', // 'host' 또는 0,1,2,3
+      roomRef: null
+    };
+
+    async function ensureAuth() {
+      if (!firebaseConfig) {
+        console.warn('Firebase 설정이 없어 오프라인 모드로 동작합니다.');
+        return false;
+      }
+      if (!db) {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+      }
+      if (!currentUser) {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+      }
+      return true;
+    }
+
+    function updateSyncBadge(text, colorClass) {
+      const el = document.getElementById('syncStatusBadge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = `px-2.5 py-1 rounded-full text-xs font-bold ${colorClass}`;
+    }
+
+    window.pushRoomState = async function(tickerMsg = '') {
+      if (!window.multiState.enabled || !window.multiState.roomRef || !currentUser || isRemoteUpdating) return;
+      try {
+        const payload = {
+          players: state.players,
+          tiles: state.tiles,
+          turnIdx: state.turnIdx,
+          feverSec: state.feverSec,
+          gameRemainingSec: state.gameRemainingSec,
+          ticker: tickerMsg || document.getElementById('newsTicker').textContent || '',
+          started: !document.getElementById('gameScreen').classList.contains('hidden'),
+          updatedAt: Date.now()
+        };
+        await setDoc(window.multiState.roomRef, payload, { merge: true });
+      } catch (err) {
+        console.error('동기화 저장 오류:', err);
+      }
+    };
+
+    function listenRoom(roomCode) {
+      if (roomUnsub) roomUnsub();
+      window.multiState.roomCode = roomCode;
+      window.multiState.roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+      window.multiState.enabled = true;
+
+      roomUnsub = onSnapshot(window.multiState.roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        isRemoteUpdating = true;
+        try {
+          if (Array.isArray(data.players) && data.players.length > 0) state.players = data.players;
+          if (Array.isArray(data.tiles) && data.tiles.length > 0) state.tiles = data.tiles;
+          if (typeof data.turnIdx === 'number') state.turnIdx = data.turnIdx;
+          if (typeof data.feverSec === 'number') {
+            state.feverSec = data.feverSec;
+            const fb = document.getElementById('feverBadge');
+            if (fb) fb.classList.toggle('hidden', state.feverSec <= 0);
+          }
+          if (data.ticker) setTicker(data.ticker);
+          if (data.started && document.getElementById('gameScreen').classList.contains('hidden')) {
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('orderScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+          }
+          if (typeof renderBoard === 'function') renderBoard();
+          if (typeof renderTurnBanner === 'function') renderTurnBanner();
+          if (typeof updateDicePermission === 'function') updateDicePermission();
+        } finally {
+          isRemoteUpdating = false;
+        }
+      }, (err) => {
+        console.error('실시간 수신 오류:', err);
+        updateSyncBadge('연결 오류', 'bg-rose-600 text-white');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const btnCreate = document.getElementById('btnCreateRoom');
+      const btnJoin = document.getElementById('btnJoinRoom');
+      const codeInput = document.getElementById('roomCodeInput');
+      const roleBox = document.getElementById('roleSelectBox');
+      const qrBox = document.getElementById('qrBox');
+      const qrImage = document.getElementById('qrImage');
+      const qrUrlText = document.getElementById('qrUrlText');
+      const qrWarning = document.getElementById('qrWarning');
+      const customBaseUrl = document.getElementById('customBaseUrl');
+      const btnUpdateQr = document.getElementById('btnUpdateQr');
+      const btnCopyRoomUrl = document.getElementById('btnCopyRoomUrl');
+
+      function showRoomQr(code) {
+        if (!qrBox || !qrImage || !qrUrlText) return;
+        const manualUrl = customBaseUrl ? customBaseUrl.value.trim() : '';
+        const rawBase = manualUrl || window.location.href;
+        const isValidHttp = rawBase.startsWith('http://') || rawBase.startsWith('https://');
+
+        if (!isValidHttp) {
+          if (qrWarning) qrWarning.classList.remove('hidden');
+          qrUrlText.textContent = `방 코드: ${code} (배포된 https:// 주소 필요)`;
+          qrImage.src = `https://placehold.co/200x200/f1f5f9/475569?text=NEED+HTTPS+URL`;
+          qrBox.classList.remove('hidden');
+          return;
+        }
+
+        if (qrWarning) qrWarning.classList.add('hidden');
+        try {
+          const url = new URL(rawBase);
+          url.searchParams.set('room', code);
+          const joinUrl = url.toString();
+          qrUrlText.textContent = joinUrl;
+          qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(joinUrl)}`;
+          qrImage.onerror = () => {
+            qrImage.src = `https://placehold.co/200x200/ffffff/312e81?text=ROOM:+${encodeURIComponent(code)}`;
+          };
+        } catch (e) {
+          if (qrWarning) qrWarning.classList.remove('hidden');
+          qrUrlText.textContent = '올바른 https:// 주소를 입력해 주세요.';
+        }
+        qrBox.classList.remove('hidden');
+      }
+
+      if (btnUpdateQr) {
+        btnUpdateQr.onclick = () => {
+          const code = (codeInput.value.trim() || 'MATH1').toUpperCase();
+          showRoomQr(code);
+        };
+      }
+
+      if (btnCreate) {
+        btnCreate.onclick = async () => {
+          const code = (codeInput.value.trim() || 'MATH1').toUpperCase();
+          codeInput.value = code;
+          showRoomQr(code);
+          const ok = await ensureAuth();
+          if (!ok) {
+            updateSyncBadge('Firebase 미설정(오프라인)', 'bg-amber-600 text-white');
+            return;
+          }
+          window.multiState.role = 'host';
+          listenRoom(code);
+          roleBox.classList.remove('hidden');
+          updateSyncBadge(`🟢 방 생성 완료: ${code}`, 'bg-emerald-600 text-white');
+        };
+      }
+
+      if (btnJoin) {
+        btnJoin.onclick = async () => {
+          const code = codeInput.value.trim().toUpperCase();
+          if (!code) {
+            updateSyncBadge('방 코드를 입력하세요', 'bg-rose-600 text-white');
+            return;
+          }
+          const ok = await ensureAuth();
+          if (!ok) {
+            updateSyncBadge('Firebase 미설정(오프라인)', 'bg-amber-600 text-white');
+            return;
+          }
+          listenRoom(code);
+          roleBox.classList.remove('hidden');
+          updateSyncBadge(`🔵 방 참여 중: ${code}`, 'bg-cyan-600 text-slate-950');
+        };
+      }
+
+      // ?room=방코드 파라미터로 접속 시 자동 입력 및 참여 안내
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get('room');
+      if (urlRoom && codeInput) {
+        const cleanCode = urlRoom.trim().toUpperCase();
+        codeInput.value = cleanCode;
+        updateSyncBadge(`📲 QR 인식됨: ${cleanCode} (태블릿 참여하기 클릭)`, 'bg-cyan-600 text-slate-950');
+      }
+
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.onclick = () => {
+          const r = btn.dataset.role;
+          window.multiState.role = r === 'host' ? 'host' : Number(r);
+          document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('ring-4', 'ring-white'));
+          btn.classList.add('ring-4', 'ring-white');
+          if (typeof updateDicePermission === 'function') updateDicePermission();
+        };
+      });
+    });
+  </script>
+
+  <script>
+    const PLAYER_COLORS = ['#ef4444', '#0ea5e9', '#10b981', '#f59e0b'];
+    const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    const BLDG_NAMES = ['빈 땅', '주택', '빌딩', '호텔', '랜드마크'];
+    const BLDG_ICONS = ['', '🏠', '🏢', '🏨', '🏰'];
+
+    const BOARD_COORDS = [
+      [0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],
+      [7,1],[7,2],[7,3],[7,4],[7,5],[7,6],[7,7],
+      [6,7],[5,7],[4,7],[3,7],[2,7],[1,7],[0,7],
+      [0,6],[0,5],[0,4],[0,3],[0,2],[0,1]
+    ];
+
+    const INITIAL_TILES = [
+      { id: 0, type: 'start', name: '출발점', price: 0, toll: 0, color: '#334155' },
+      { id: 1, type: 'land', name: '유리수와 순환소수', price: 180, toll: 110, color: '#f43f5e' },
+      { id: 2, type: 'land', name: '지수법칙', price: 200, toll: 130, color: '#f43f5e' },
+      { id: 3, type: 'chance', name: '황금 찬스', price: 0, toll: 0, color: '#eab308' },
+      { id: 4, type: 'land', name: '단항식·다항식 계산', price: 220, toll: 140, color: '#fb7185' },
+      { id: 5, type: 'land', name: '일차부등식', price: 240, toll: 150, color: '#a855f7' },
+      { id: 6, type: 'tax', name: '세금 징수', price: 0, toll: 150, color: '#dc2626' },
+      { id: 7, type: 'island', name: '무인도', price: 0, toll: 0, color: '#475569' },
+      { id: 8, type: 'land', name: '연립방정식', price: 260, toll: 170, color: '#a855f7' },
+      { id: 9, type: 'land', name: '일차함수와 방정식', price: 280, toll: 180, color: '#8b5cf6' },
+      { id: 10, type: 'chance', name: '황금 찬스', price: 0, toll: 0, color: '#eab308' },
+      { id: 11, type: 'land', name: '일차함수 심화', price: 300, toll: 200, color: '#8b5cf6' },
+      { id: 12, type: 'land', name: '이등변삼각형', price: 220, toll: 140, color: '#3b82f6' },
+      { id: 13, type: 'land', name: '삼각형의 외심·내심', price: 260, toll: 170, color: '#3b82f6' },
+      { id: 14, type: 'travel', name: '세계여행', price: 0, toll: 0, color: '#06b6d4' },
+      { id: 15, type: 'land', name: '평행사변형', price: 260, toll: 170, color: '#0ea5e9' },
+      { id: 16, type: 'chance', name: '황금 찬스', price: 0, toll: 0, color: '#eab308' },
+      { id: 17, type: 'land', name: '사각형의 성질', price: 280, toll: 180, color: '#0ea5e9' },
+      { id: 18, type: 'land', name: '여러 가지 사각형', price: 280, toll: 190, color: '#0ea5e9' },
+      { id: 19, type: 'land', name: '도형의 닮음', price: 300, toll: 200, color: '#10b981' },
+      { id: 20, type: 'land', name: '도형의 닮음 활용', price: 320, toll: 210, color: '#10b981' },
+      { id: 21, type: 'group', name: '모둠전', price: 0, toll: 0, color: '#6366f1' },
+      { id: 22, type: 'land', name: '삼각형의 무게중심', price: 300, toll: 200, color: '#14b8a6' },
+      { id: 23, type: 'land', name: '피타고라스 정리', price: 320, toll: 210, color: '#f97316' },
+      { id: 24, type: 'land', name: '피타고라스 활용', price: 360, toll: 250, color: '#f97316' },
+      { id: 25, type: 'land', name: '경우의 수', price: 260, toll: 170, color: '#ec4899' },
+      { id: 26, type: 'land', name: '확률', price: 280, toll: 180, color: '#ec4899' },
+      { id: 27, type: 'land', name: '삼각형의 외심·내심', price: 300, toll: 200, color: '#3b82f6' }
+    ];
+
+    const NONSENSE_QUIZZES = [
+      { q: '왕이 넘어지면 뭐가 될까요?', choices: ['킹콩', '왕밤빵', '왕관', '임금님'], a: '킹콩' },
+      { q: '세상에서 가장 가난한 왕은?', choices: ['최저임금', '연금왕', '거지왕', '동전왕'], a: '최저임금' },
+      { q: '아몬드가 죽으면?', choices: ['다이아몬드', '땅콩', '호두', '아몬드죽'], a: '다이아몬드' },
+      { q: '바나나가 웃으면?', choices: ['바나나킥', '바나나우유', '스마일', '노란웃음'], a: '바나나킥' },
+      { q: '차가 울면?', choices: ['잉잉', '빵빵', '부릉부릉', '끼익'], a: '잉잉' },
+      { q: '수학자가 제일 싫어하는 사람은?', choices: ['비정상(비정수)', '삼각형', '연립방정식', '일차함수'], a: '비정상(비정수)' },
+      { q: '가장 빠르게 찢어지는 옷은?', choices: ['파자마', '청바지', '티셔츠', '패딩'], a: '파자마' },
+      { q: '세상에서 가장 지루한 중학교는?', choices: ['로딩중', '방학중', '수업중', '점심중'], a: '로딩중' }
+    ];
+
+    const QUIZ_BANK = {
+      basic: [
+        { unit: '유리수와 순환소수', q: '다음 분수 중 유한소수로 나타낼 수 있는 것은?', hint: '기약분수로 고쳤을 때 분모의 소인수가 무엇으로만 이루어져야 하는지 떠올려 보세요.', choices: ['3/8', '1/3', '5/6', '2/7'], answer: 0 },
+        { unit: '유리수와 순환소수', q: '순환소수 0.3333… 의 순환마디는?', hint: '소수점 아래에서 되풀이되는 숫자 부분을 순환마디라고 합니다.', choices: ['3', '0.3', '33', '0'], answer: 0 },
+        { unit: '지수법칙', q: 'a³ × a⁴ 을 간단히 하면?', hint: '밑이 같은 거듭제곱의 곱셈은 지수끼리의 관계를 확인하세요.', choices: ['a⁷', 'a¹²', 'a¹', '2a⁷'], answer: 0 },
+        { unit: '지수법칙', q: '(a²)³ 을 간단히 하면?', hint: '거듭제곱의 거듭제곱은 지수끼리 곱합니다.', choices: ['a⁶', 'a⁵', 'a⁸', 'a¹'], answer: 0 },
+        { unit: '단항식·다항식 계산', q: '2x² × 3x³ 을 계산하면?', hint: '계수는 계수끼리, 문자는 문자끼리 지수법칙을 이용해 곱합니다.', choices: ['6x⁵', '6x⁶', '5x⁵', '5x⁶'], answer: 0 },
+        { unit: '단항식·다항식 계산', q: '(3x + 2y) + (x - 5y) 를 간단히 하면?', hint: '괄호를 풀고 동류항끼리 모아서 계산하세요.', choices: ['4x - 3y', '4x + 7y', '2x - 3y', '4x + 3y'], answer: 0 },
+        { unit: '일차부등식', q: '부등식 x - 3 > 2 의 해는?', hint: '항을 이항할 때 부등호의 방향은 바뀌지 않습니다.', choices: ['x > 5', 'x < 5', 'x > -1', 'x < -1'], answer: 0 },
+        { unit: '일차부등식', q: '부등식 -2x ≤ 6 의 해는?', hint: '양변을 음수로 나눌 때 부등호의 방향이 어떻게 되는지 주의하세요.', choices: ['x ≥ -3', 'x ≤ -3', 'x ≥ 3', 'x ≤ 3'], answer: 0 },
+        { unit: '연립방정식', q: '연립방정식 x + y = 7, x - y = 3 의 해는?', hint: '가감법을 이용해 한 문자를 먼저 소거해 보세요.', choices: ['x = 5, y = 2', 'x = 2, y = 5', 'x = 4, y = 3', 'x = 6, y = 1'], answer: 0 },
+        { unit: '삼각형의 외심·내심', q: '삼각형의 세 변의 수직이등분선의 교점은 무엇일까요?', hint: '세 꼭짓점으로부터 거리가 같은 점의 이름입니다.', choices: ['외심', '내심', '무게중심', '수심'], answer: 0 },
+        { unit: '삼각형의 외심·내심', q: '삼각형의 세 내각의 이등분선의 교점은 무엇일까요?', hint: '세 변으로부터 거리가 같은 점의 이름입니다.', choices: ['내심', '외심', '무게중심', '대심'], answer: 0 },
+        { unit: '일차함수와 방정식', q: '일차방정식 3x - y = 6 의 그래프가 지나는 점은?', hint: '그래프 위의 점은 방정식의 해를 의미합니다.', choices: ['(2, 0)', '(0, 6)', '(1, 3)', '(-2, 0)'], answer: 0 },
+        { unit: '일차함수와 방정식', q: '일차방정식 2x + y = 4 를 y에 대하여 풀면?', hint: '이항할 때는 항의 부호가 바뀝니다.', choices: ['y = -2x + 4', 'y = 2x + 4', 'y = -2x - 4', 'y = 2x - 4'], answer: 0 },
+        { unit: '일차함수와 방정식', q: '방정식 x = 3 의 그래프는 어떤 축에 평행한 직선일까요?', hint: '한 좌표값이 고정되어 있을 때의 직선 방향을 생각해 보세요.', choices: ['y축에 평행하다', 'x축에 평행하다', '원점을 지난다', '우하향하는 직선이다'], answer: 0 },
+        { unit: '이등변삼각형', q: '두 직각삼각형에서 빗변의 길이와 한 예각의 크기가 각각 같을 때의 합동 조건은?', hint: '직각삼각형만의 특수한 합동 조건 개념을 떠올려 보세요.', choices: ['RHA 합동', 'RHS 합동', 'SAS 합동', 'SSS 합동'], answer: 0 },
+        { unit: '이등변삼각형', q: '두 직각삼각형에서 빗변의 길이와 다른 한 변의 길이가 각각 같을 때의 합동 조건은?', hint: '직각삼각형의 빗변과 변의 조건을 확인하세요.', choices: ['RHS 합동', 'RHA 합동', 'ASA 합동', 'SAS 합동'], answer: 0 },
+        { unit: '이등변삼각형', q: '한 밑각의 크기가 65°인 이등변삼각형의 꼭지각의 크기는?', hint: '이등변삼각형은 두 밑각의 크기가 서로 같습니다.', choices: ['40°', '50°', '55°', '60°'], answer: 1 },
+        { unit: '평행사변형', q: '다음 중 평행사변형이 되는 조건이 아닌 것은?', hint: '한 쌍의 대변이 평행할 때 어떤 조건이 추가되어야 하는지 확인하세요.', choices: ['한 쌍의 대변이 평행하고 다른 한 쌍의 길이가 같다', '두 쌍의 대변이 각각 평행하다', '두 대각선이 서로를 이등분한다', '두 쌍의 대각의 크기가 같다'], answer: 0 },
+        { unit: '사각형의 성질', q: '다음 중 두 대각선이 서로 다른 것을 수직이등분하는 사각형은?', hint: '네 변의 길이가 모두 같은 사각형의 대각선 성질입니다.', choices: ['마름모', '직사각형', '등변사다리꼴', '평행사변형'], answer: 0 },
+        { unit: '사각형의 성질', q: '직사각형의 네 변의 중점을 차례로 연결하여 만든 사각형은?', hint: '중점을 연결한 사각형의 모양은 원래 사각형의 대각선 성질에 의해 결정됩니다.', choices: ['마름모', '직사각형', '정사각형', '평행사변형'], answer: 0 },
+        { unit: '여러 가지 사각형', q: '평행사변형이 마름모가 되기 위한 조건은?', hint: '이웃한 변의 길이 관계 또는 대각선이 만나는 각을 생각해 보세요.', choices: ['두 대각선이 서로 수직이다', '한 내각이 90°이다', '두 대각선의 길이가 같다', '대변의 길이가 같다'], answer: 0 },
+        { unit: '여러 가지 사각형', q: '마름모가 정사각형이 되기 위해 추가해야 할 조건은?', hint: '정사각형은 마름모의 성질과 직사각형의 성질을 모두 가집니다.', choices: ['한 내각의 크기가 90°이다', '두 대각선이 서로 수직이다', '이웃한 두 변의 길이가 같다', '두 쌍의 대변이 평행하다'], answer: 0 },
+        { unit: '도형의 닮음', q: '두 삼각형에서 세 쌍의 대응변의 길이의 비가 같을 때의 닮음 조건은?', hint: '삼각형의 닮음 조건은 세 가지(SSS, SAS, AA)가 있습니다.', choices: ['SSS 닮음', 'SAS 닮음', 'AA 닮음', 'RHA 닮음'], answer: 0 },
+        { unit: '도형의 닮음', q: '두 삼각형에서 두 쌍의 대응각의 크기가 각각 같을 때의 닮음 조건은?', hint: '삼각형의 내각의 합이 일정하므로 두 각만 같아도 닮음이 됩니다.', choices: ['AA 닮음', 'SSS 닮음', 'SAS 닮음', 'RHS 닮음'], answer: 0 },
+        { unit: '도형의 닮음', q: '두 삼각형에서 두 쌍의 대응변의 길이의 비가 같고 그 끼인각의 크기가 같을 때의 닮음 조건은?', hint: '대응변의 비와 그 사이의 각이 조건으로 주어졌습니다.', choices: ['SAS 닮음', 'SSS 닮음', 'AA 닮음', 'ASA 닮음'], answer: 0 },
+        { unit: '도형의 닮음 활용', q: '닮음비가 1 : 2인 두 입체도형의 부피의 비는?', hint: '입체도형의 부피의 비는 닮음비와 어떤 거듭제곱 관계인지 떠올려 보세요.', choices: ['1 : 8', '1 : 4', '1 : 2', '1 : 6'], answer: 0 },
+        { unit: '삼각형의 무게중심', q: '삼각형의 무게중심은 세 무엇의 교점일까요?', hint: '꼭짓점과 대변의 중점을 이은 선분의 이름을 떠올려 보세요.', choices: ['중선', '수직이등분선', '각의 이등분선', '수선'], answer: 0 },
+        { unit: '피타고라스 정리', q: '직각삼각형에서 직각을 낀 두 변이 3, 4일 때 빗변은?', hint: '직각삼각형의 두 변의 제곱의 합은 빗변의 제곱과 같습니다.', choices: ['5', '6', '7', '8'], answer: 0 },
+        { unit: '피타고라스 활용', q: '벽에서 6m 떨어진 곳에 사다리를 놓아 높이 8m 지점에 닿게 하려면 사다리의 길이는?', hint: '벽과 바닥이 이루는 각은 직각입니다.', choices: ['10m', '12m', '14m', '9m'], answer: 0 },
+        { unit: '경우의 수', q: '민수와 지영이가 가위바위보를 한 번 할 때 나오는 모든 경우의 수는?', hint: '두 사건이 동시에 일어날 때는 곱의 법칙을 이용합니다.', choices: ['9가지', '6가지', '3가지', '12가지'], answer: 0 },
+        { unit: '확률', q: '가위바위보를 한 번 할 때 두 사람이 비길 확률은?', hint: '확률은 (사건이 일어나는 경우의 수) ÷ (전체 경우의 수)입니다.', choices: ['1/3', '1/2', '1/9', '2/3'], answer: 0 },
+        { unit: '일차함수 심화', q: '일차함수 y = -x + 4 의 그래프와 평행한 직선은?', hint: '두 직선이 평행할 때의 기울기와 y절편 조건을 생각해 보세요.', choices: ['y = -x - 2', 'y = x + 4', 'y = 2x + 4', 'y = -2x + 4'], answer: 0 }
+      ],
+      hard: [
+        { unit: '유리수와 순환소수', q: '분수 7 / (2 × 5² × a) 가 유한소수가 되게 하는 한 자리 자연수 a 중 가장 큰 수는?', hint: '분자에 있는 수와 약분될 수 있는 분모의 소인수를 확인하세요.', choices: ['7', '9', '8', '6'], answer: 0 },
+        { unit: '유리수와 순환소수', q: '순환소수 0.2727… 을 기약분수로 나타내면?', hint: '순환마디가 두 자리인 순환소수의 분수 변환 원리를 떠올려 보세요.', choices: ['3/11', '27/100', '9/33', '2/7'], answer: 0 },
+        { unit: '지수법칙', q: '8⁴ ÷ 4³ 을 2의 거듭제곱으로 나타내면?', hint: '밑을 모두 소수인 2로 통일한 뒤 지수법칙을 적용하세요.', choices: ['2⁶', '2⁵', '2⁷', '2⁴'], answer: 0 },
+        { unit: '단항식·다항식 계산', q: '(6x²y - 9xy²) ÷ 3xy 를 간단히 하면?', hint: '다항식의 각 항을 단항식으로 나누어 정리하세요.', choices: ['2x - 3y', '2x + 3y', '3x - 2y', '2x² - 3y²'], answer: 0 },
+        { unit: '일차부등식', q: '부등식 3x - 5 < x + 3 을 만족하는 가장 큰 정수는?', hint: '해의 범위를 먼저 구한 뒤 그 범위에 포함되는 가장 큰 정수를 찾으세요.', choices: ['3', '4', '2', '5'], answer: 0 },
+        { unit: '연립방정식', q: '연립방정식 2x + y = 8, x + 2y = 7 의 해에 대하여 x + y 의 값은?', hint: '두 방정식을 변끼리 더하면 x + y 의 형태가 바로 나옵니다.', choices: ['5', '6', '4', '3'], answer: 0 },
+        { unit: '삼각형의 외심·내심', q: '점 O가 예각삼각형 ABC의 외심이고 ∠A = 50°일 때, ∠BOC의 크기는?', hint: '외심에서 중심각과 원주각(꼭지각)의 크기 관계를 떠올려 보세요.', choices: ['100°', '115°', '130°', '80°'], answer: 0 },
+        { unit: '삼각형의 외심·내심', q: '점 I가 삼각형 ABC의 내심이고 ∠A = 70°일 때, ∠BIC의 크기는?', hint: '내심에서는 90°에 꼭지각의 절반을 더하는 성질이 있습니다.', choices: ['125°', '140°', '110°', '135°'], answer: 0 },
+        { unit: '이등변삼각형', q: '꼭지각의 이등분선은 밑변을 어떻게 할까요?', hint: '이등변삼각형의 대칭성을 이용해 두 삼각형의 합동을 떠올려 보세요.', choices: ['수직이등분한다', '평행하게 나눈다', '2 : 1로 나눈다', '외심을 지난다'], answer: 0 },
+        { unit: '이등변삼각형', q: 'AB = AC인 이등변삼각형 ABC에서 ∠B = 3x°, ∠C = (x + 40)°일 때 ∠A의 크기는?', hint: '이등변삼각형의 두 밑각의 크기는 같다는 성질을 이용하세요.', choices: ['40°', '50°', '60°', '80°'], answer: 2 },
+        { unit: '이등변삼각형', q: '각의 이등분선 위의 점에서 두 변에 내린 수선의 길이가 같음을 설명할 때 쓰이는 합동은?', hint: '직각, 공통인 빗변, 이등분된 각을 활용하는 합동 조건입니다.', choices: ['RHA 합동', 'RHS 합동', 'SSS 합동', 'SAS 합동'], answer: 0 },
+        { unit: '일차함수와 방정식', q: '두 일차방정식 x + y = 5, x - y = 1 의 그래프의 교점 좌표는?', hint: '두 직선의 교점은 연립방정식의 해와 같습니다.', choices: ['(3, 2)', '(2, 3)', '(4, 1)', '(1, 4)'], answer: 0 },
+        { unit: '삼각형의 무게중심', q: '무게중심 G를 지나는 중선 AD의 길이가 21cm일 때, AG - GD의 길이는?', hint: '무게중심은 각 중선을 꼭짓점으로부터 일정한 비율로 나눕니다.', choices: ['5cm', '7cm', '9cm', '14cm'], answer: 1 },
+        { unit: '도형의 닮음 활용', q: '닮음비가 2 : 3인 두 원뿔의 부피의 비는?', hint: '닮은 입체도형에서 부피의 비는 길이의 비(닮음비)의 세제곱의 비입니다.', choices: ['8 : 27', '4 : 9', '2 : 3', '6 : 9'], answer: 0 },
+        { unit: '확률', q: '과녁을 맞출 확률이 1/2인 A와 1/3인 B가 동시에 쏠 때, 두 사람 모두 과녁을 맞출 확률은?', hint: '서로 영향을 주지 않는 두 사건이 동시에 일어날 확률의 성질을 이용하세요.', choices: ['1/6', '1/5', '5/6', '1/2'], answer: 0 },
+        { unit: '확률', q: '서로 다른 두 주사위를 동시에 던질 때, 나온 두 눈의 수의 합이 5가 될 확률은?', hint: '순서쌍의 개수를 세어 전체 경우의 수로 나눕니다.', choices: ['1/9', '1/6', '5/36', '1/12'], answer: 0 },
+        { unit: '피타고라스 정리', q: '빗변의 길이가 13, 다른 한 변이 5인 직각삼각형의 나머지 한 변은?', hint: '피타고라스 정리는 직각삼각형의 세 변의 길이 사이의 관계입니다.', choices: ['8', '10', '12', '14'], answer: 2 },
+        { unit: '피타고라스 활용', q: '밑변이 12m, 높이가 9m인 직사각형 모양의 운동장을 대각선으로 가로질러 걸어가면 거리는?', hint: '직사각형의 대각선은 직각삼각형의 빗변이 됩니다.', choices: ['15m', '16m', '18m', '21m'], answer: 0 },
+        { unit: '평행사변형', q: '평행사변형 ABCD에서 ∠A : ∠B = 2 : 3 일 때, ∠A의 크기는?', hint: '평행사변형에서 이웃하는 두 내각의 합은 항상 일정합니다.', choices: ['54°', '72°', '90°', '108°'], answer: 1 },
+        { unit: '사각형의 성질', q: '마름모의 네 변의 중점을 차례로 연결하여 만든 사각형은?', hint: '중점을 연결한 사각형의 각은 원래 사각형의 두 대각선이 이루는 각과 같습니다.', choices: ['직사각형', '마름모', '정사각형', '평행사변형'], answer: 0 },
+        { unit: '일차함수 심화', q: '일차함수 y = 2x - 6 의 그래프가 지나지 않는 사분면은?', hint: 'x절편과 y절편의 부호를 알면 그래프의 개형을 파악할 수 있습니다.', choices: ['제2사분면', '제1사분면', '제3사분면', '제4사분면'], answer: 0 }
+      ]
+    };
+
+    const GROUP_CHALLENGES_MID = [
+      {
+        unit: '닮음과 부피비',
+        q: '닮음비가 2 : 3인 두 입체도형 A, B가 있습니다. A의 부피가 16㎤일 때, B의 부피는 몇 ㎤일까요?',
+        hint: '닮은 입체도형의 부피의 비 개념을 이용해 비례식을 세워 보세요.',
+        answer: '54㎤',
+        diagram: `
+          <svg viewBox="0 0 360 175" class="w-full max-w-md mx-auto bg-slate-800/80 rounded-2xl border-2 border-slate-600 p-2">
+            <!-- 작은 원기둥 A -->
+            <ellipse cx="95" cy="78" rx="34" ry="12" fill="#0ea5e9" fill-opacity="0.35" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="61" y1="78" x2="61" y2="132" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="129" y1="78" x2="129" y2="132" stroke="#38bdf8" stroke-width="2.5"/>
+            <path d="M 61 132 A 34 12 0 0 0 129 132" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+            <text x="95" y="108" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">A</text>
+            <text x="95" y="126" fill="#fde047" font-size="12" font-weight="bold" text-anchor="middle">부피 16㎤</text>
+            <text x="95" y="162" fill="#cbd5e1" font-size="13" font-weight="bold" text-anchor="middle">닮음비 2</text>
+
+            <!-- 비율 화살표 -->
+            <text x="172" y="108" fill="#facc15" font-size="22" font-weight="bold" text-anchor="middle">:</text>
+
+            <!-- 큰 원기둥 B -->
+            <ellipse cx="258" cy="48" rx="51" ry="18" fill="#10b981" fill-opacity="0.3" stroke="#34d399" stroke-width="2.5"/>
+            <line x1="207" y1="48" x2="207" y2="132" stroke="#34d399" stroke-width="2.5"/>
+            <line x1="309" y1="48" x2="309" y2="132" stroke="#34d399" stroke-width="2.5"/>
+            <path d="M 207 132 A 51 18 0 0 0 309 132" fill="none" stroke="#34d399" stroke-width="2.5"/>
+            <text x="258" y="92" fill="#ffffff" font-size="16" font-weight="bold" text-anchor="middle">B</text>
+            <text x="258" y="114" fill="#6ee7b7" font-size="14" font-weight="bold" text-anchor="middle">부피 = ? ㎤</text>
+            <text x="258" y="162" fill="#cbd5e1" font-size="13" font-weight="bold" text-anchor="middle">닮음비 3</text>
+          </svg>
+        `
+      },
+      {
+        unit: '일차함수와 방정식',
+        q: '두 직선 y = 2x - 1 과 x + y = 5 의 교점의 좌표를 구하세요.',
+        hint: '두 일차방정식의 그래프의 교점은 연립방정식의 해와 같습니다.',
+        answer: '(2, 3)',
+        diagram: ''
+      },
+      {
+        unit: '사각형의 성질',
+        q: '직사각형 ABCD의 두 대각선의 교점을 O라 할 때, ∠AOB = 64°이면 ∠OBC의 크기는 몇 도일까요?',
+        hint: '직사각형의 두 대각선은 길이가 같고 서로를 이등분하므로, △OAB와 △OBC는 모두 이등변삼각형입니다.',
+        answer: '32° (∠OAB = 58°, ∠OBC = 90° - 58° = 32°)',
+        diagram: `
+          <svg viewBox="0 0 320 185" class="w-full max-w-md mx-auto bg-slate-800/80 rounded-2xl border-2 border-slate-600 p-2">
+            <!-- 직사각형 ABCD -->
+            <rect x="65" y="30" width="190" height="120" fill="#38bdf8" fill-opacity="0.1" stroke="#38bdf8" stroke-width="3"/>
+            <!-- 대각선 AC, BD -->
+            <line x1="65" y1="30" x2="255" y2="150" stroke="#94a3b8" stroke-width="2"/>
+            <line x1="255" y1="30" x2="65" y2="150" stroke="#94a3b8" stroke-width="2"/>
+            <!-- 교점 O -->
+            <circle cx="160" cy="90" r="4" fill="#facc15"/>
+            <!-- 라벨 -->
+            <text x="52" y="26" fill="#ffffff" font-size="13" font-weight="bold">A</text>
+            <text x="52" y="160" fill="#ffffff" font-size="13" font-weight="bold">B</text>
+            <text x="260" y="160" fill="#ffffff" font-size="13" font-weight="bold">C</text>
+            <text x="260" y="26" fill="#ffffff" font-size="13" font-weight="bold">D</text>
+            <text x="160" y="78" fill="#facc15" font-size="12" font-weight="bold" text-anchor="middle">O</text>
+            <text x="132" y="96" fill="#fde047" font-size="12" font-weight="bold" text-anchor="end">64°</text>
+            <text x="108" y="142" fill="#fb7185" font-size="12" font-weight="bold">∠OBC = ?</text>
+          </svg>
+        `
+      }
+    ];
+
+    const GROUP_CHALLENGES_HIGH = [
+      {
+        unit: '피타고라스 활용',
+        q: '밑변이 12cm, 높이가 16cm인 직사각형의 대각선 길이는 몇 cm일까요?',
+        hint: '직사각형의 대각선이 만드는 직각삼각형에 피타고라스 정리를 적용하세요.',
+        answer: '20cm',
+        diagram: `
+          <svg viewBox="0 0 320 180" class="w-full max-w-md mx-auto bg-slate-800/80 rounded-2xl border-2 border-slate-600 p-2">
+            <rect x="65" y="25" width="180" height="120" fill="#38bdf8" fill-opacity="0.12" stroke="#38bdf8" stroke-width="3"/>
+            <line x1="65" y1="145" x2="245" y2="25" stroke="#facc15" stroke-width="3" stroke-dasharray="6,4"/>
+            <!-- 직각 표시 -->
+            <polyline points="231,145 231,131 245,131" fill="none" stroke="#ffffff" stroke-width="2"/>
+            <text x="155" y="168" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">밑변 12cm</text>
+            <text x="278" y="90" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">16cm</text>
+            <text x="142" y="75" fill="#facc15" font-size="15" font-weight="bold" transform="rotate(-33, 142, 75)">대각선 = ?</text>
+          </svg>
+        `
+      },
+      {
+        unit: '확률의 심화',
+        q: '주사위 두 개를 동시에 던질 때, 나온 눈의 수의 합이 8 이상일 확률은?',
+        hint: '조건을 만족하는 순서쌍을 빠짐없이 구해 전체 경우의 수로 나눕니다.',
+        answer: '15/36 (= 5/12)',
+        diagram: ''
+      },
+      {
+        unit: '삼각형의 외심·내심',
+        q: '삼각형 ABC의 외심 O와 내심 I에 대하여, ∠A = 60°일 때 ∠BOC + ∠BIC 의 크기를 구하세요.',
+        hint: '외심의 성질(∠BOC = 2∠A)과 내심의 성질(∠BIC = 90° + ∠A/2)을 각각 적용해 보세요.',
+        answer: '240° (120° + 120°)',
+        diagram: `
+          <svg viewBox="0 0 320 185" class="w-full max-w-md mx-auto bg-slate-800/80 rounded-2xl border-2 border-slate-600 p-2">
+            <!-- 삼각형 ABC -->
+            <polygon points="160,22 50,160 270,160" fill="none" stroke="#38bdf8" stroke-width="3"/>
+            <!-- 외심 O 및 선분 -->
+            <circle cx="160" cy="108" r="4.5" fill="#facc15"/>
+            <line x1="50" y1="160" x2="160" y2="108" stroke="#facc15" stroke-width="2" stroke-dasharray="4,4"/>
+            <line x1="270" y1="160" x2="160" y2="108" stroke="#facc15" stroke-width="2" stroke-dasharray="4,4"/>
+            <!-- 내심 I 및 선분 -->
+            <circle cx="160" cy="126" r="4.5" fill="#fb7185"/>
+            <line x1="50" y1="160" x2="160" y2="126" stroke="#fb7185" stroke-width="2"/>
+            <line x1="270" y1="160" x2="160" y2="126" stroke="#fb7185" stroke-width="2"/>
+            <!-- 라벨 -->
+            <text x="160" y="16" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">A (60°)</text>
+            <text x="34" y="168" fill="#ffffff" font-size="13" font-weight="bold">B</text>
+            <text x="278" y="168" fill="#ffffff" font-size="13" font-weight="bold">C</text>
+            <text x="160" y="99" fill="#facc15" font-size="12" font-weight="bold" text-anchor="middle">O (외심)</text>
+            <text x="160" y="145" fill="#fb7185" font-size="12" font-weight="bold" text-anchor="middle">I (내심)</text>
+          </svg>
+        `
+      }
+    ];
+
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    const Sound = {
+      enabled: true,
+      beep(freq, dur, type = 'sine', vol = 0.15) {
+        if (!this.enabled) return;
+        try {
+          const ctx = getAudioCtx();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = type;
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(); o.stop(ctx.currentTime + dur);
+        } catch (e) {}
+      },
+      correct() { this.beep(523, 0.12); setTimeout(() => this.beep(659, 0.12), 100); setTimeout(() => this.beep(784, 0.25), 200); },
+      wrong() { this.beep(220, 0.2, 'sawtooth', 0.12); setTimeout(() => this.beep(160, 0.3, 'sawtooth', 0.12), 180); },
+      step() { this.beep(440, 0.06, 'ㅊtriangle', 0.1); },
+      dice() { for (let i = 0; i < 4; i++) setTimeout(() => this.beep(280 + i * 70, 0.05, 'square', 0.08), i * 60); },
+      newsAlert() {
+        if (!this.enabled) return;
+        [0, 180, 360].forEach(d => {
+          setTimeout(() => {
+            this.beep(130, 0.25, 'sawtooth', 0.18);
+            this.beep(880, 0.14, 'square', 0.12);
+          }, d);
+        });
+      }
+    };
+
+    const BGM = {
+      enabled: true,
+      track: 0,
+      timer: null,
+      themes: [
+        { name: '🎵 밝고 경쾌한 멜로디', notes: [262, 330, 392, 523, 392, 330, 294, 349, 440, 349], type: 'triangle', speed: 340, vol: 0.045 },
+        { name: '🔥 긴장감 있는 모험', notes: [220, 262, 330, 220, 208, 247, 330, 208], type: 'sawtooth', speed: 260, vol: 0.025 },
+        { name: '🥁 경쾌한 마칭 밴드', notes: [392, 392, 440, 392, 523, 494, 392, 330], type: 'square', speed: 290, vol: 0.02 },
+        { name: '🕹️ 신나는 아케이드', notes: [523, 659, 784, 659, 587, 698, 880, 698], type: 'square', speed: 210, vol: 0.022 },
+        { name: '🌙 차분한 집중 로파이', notes: [294, 349, 440, 349, 262, 330, 392, 330], type: 'sine', speed: 500, vol: 0.055 }
+      ],
+      start() {
+        this.stop();
+        if (!this.enabled) return;
+        let idx = 0;
+        const theme = this.themes[this.track % this.themes.length];
+        const speed = state.isGroupMode ? Math.max(160, theme.speed - 90) : theme.speed;
+        this.timer = setInterval(() => {
+          if (!this.enabled) return;
+          Sound.beep(theme.notes[idx % theme.notes.length], (speed / 1000) * 0.85, theme.type, theme.vol);
+          idx++;
+        }, speed);
+      },
+      stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } },
+      nextTrack() {
+        this.track = (this.track + 1) % this.themes.length;
+        this.start();
+        setTicker(`🎶 배경음악 변경: ${this.themes[this.track].name}`);
+      }
+    };
+
+    const state = {
+      players: [],
+      tiles: [],
+      turnIdx: 0,
+      totalMinutes: 20,
+      gameRemainingSec: 1200,
+      elapsedSec: 0,
+      feverSec: 0,
+      gameTimerId: null,
+      isMoving: false,
+      travelPickMode: false,
+      isGroupMode: false,
+      groupTurnCount: 0,
+      usedGroupMidIdx: [],
+      usedGroupHighIdx: [],
+      usedQuizTexts: new Set(),
+      lastQuizText: '',
+      coinFloats: {},
+      diceTimeLeft: 10,
+      diceTimerId: null
+    };
+
+    const $ = id => document.getElementById(id);
+    const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+    const formatTime = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    const setTicker = msg => {
+      $('newsTicker').textContent = msg;
+      if (window.pushRoomState) window.pushRoomState(msg);
+    };
+
+    function updateDicePermission() {
+      const btn = $('btnRollDice');
+      const btnMob = $('btnRollDiceMob');
+      if (!btn) return;
+      if (!window.multiState || !window.multiState.enabled || window.multiState.role === 'host') {
+        btn.disabled = false;
+        if (btnMob) btnMob.disabled = false;
+        return;
+      }
+      const currentP = state.players[state.turnIdx];
+      const isMyTurn = currentP && currentP.id === window.multiState.role;
+      btn.disabled = !isMyTurn || state.isMoving;
+      if (btnMob) btnMob.disabled = !isMyTurn || state.isMoving;
+    }
+
+    function changeCoins(player, delta) {
+      player.coins += delta;
+      const sign = delta >= 0 ? `+${delta}` : `${delta}`;
+      state.coinFloats[player.id] = { text: sign, color: delta >= 0 ? '#4ade80' : '#fb7185', id: Date.now() + Math.random() };
+      renderRanking();
+      setTimeout(() => {
+        if (state.coinFloats[player.id] && state.coinFloats[player.id].text === sign) {
+          delete state.coinFloats[player.id];
+          renderRanking();
+        }
+      }, 1400);
+    }
+
+    function makeChoices(correctVal, deltasOrWrongs) {
+      const set = new Set([String(correctVal)]);
+      deltasOrWrongs.forEach(w => {
+        const val = (typeof correctVal === 'number' && typeof w === 'number') ? correctVal + w : w;
+        if (String(val) !== String(correctVal)) set.add(String(val));
+      });
+      while (set.size < 4) set.add(String(randInt(1, 25)));
+      const arr = [...set].slice(0, 4).sort(() => Math.random() - 0.5);
+      return { choices: arr, answer: arr.indexOf(String(correctVal)) };
+    }
+
+    function generateDynamicQuizForUnit(unit, isHard) {
+      if (unit === '유리수와 순환소수') {
+        const finiteDenoms = [2, 4, 5, 8, 10, 20, 25];
+        const infDenoms = [3, 6, 7, 9, 11, 12, 15];
+        const fd = finiteDenoms[randInt(0, finiteDenoms.length - 1)];
+        const d1 = infDenoms[randInt(0, infDenoms.length - 1)];
+        let d2 = infDenoms[randInt(0, infDenoms.length - 1)];
+        if (d2 === d1) d2 = 13;
+        return { unit, q: `다음 분수 중 유한소수로 나타낼 수 있는 것은?`, hint: '기약분수의 분모 소인수를 확인하세요.', ...makeChoices(`1/${fd}`, [`1/${d1}`, `1/${d2}`, `1/${d1 + 2}`]) };
+      }
+      if (unit === '지수법칙') {
+        const a = randInt(2, 6), b = randInt(2, 5);
+        if (isHard) {
+          return { unit, q: `(x^${a})^${b} ÷ x^${a} 를 간단히 하면?`, hint: '거듭제곱의 거듭제곱 후 나눗셈은 지수끼리 뺍니다.', ...makeChoices(`x^${a * b - a}`, [`x^${a * b + a}`, `x^${a + b}`, `x^${a * b}`]) };
+        }
+        return { unit, q: `x^${a} × x^${b} 을 간단히 하면?`, hint: '밑이 같은 곱셈은 지수끼리 더합니다.', ...makeChoices(`x^${a + b}`, [`x^${a * b}`, `x^${Math.abs(a - b)}`, `2x^${a + b}`]) };
+      }
+      if (unit === '단항식·다항식 계산') {
+        const a = randInt(2, 5), b = randInt(2, 5);
+        return { unit, q: `${a}x² × ${b}x³ 을 간단히 하면?`, hint: '수는 수끼리, 문자는 문자끼리 곱하세요.', ...makeChoices(`${a * b}x⁵`, [`${a + b}x⁵`, `${a * b}x⁶`, `${a + b}x⁶`]) };
+      }
+      if (unit === '일차부등식') {
+        const a = randInt(2, 6), b = randInt(3, 9);
+        return { unit, q: `부등식 x + ${a} > ${b} 의 해는?`, hint: `${a}를 우변으로 이항하세요.`, ...makeChoices(`x > ${b - a}`, [`x < ${b - a}`, `x > ${b + a}`, `x < ${b + a}`]) };
+      }
+      if (unit === '연립방정식') {
+        const x = randInt(2, 6), y = randInt(1, 5);
+        return { unit, q: `연립방정식 x + y = ${x + y}, x - y = ${x - y} 의 해는?`, hint: '두 식을 변끼리 더해 x를 먼저 구하세요.', ...makeChoices(`(${x}, ${y})`, [`(${y}, ${x})`, `(${x + 1}, ${y})`, `(${x}, ${y + 1})`]) };
+      }
+      if (unit === '삼각형의 외심·내심') {
+        const ang = randInt(4, 8) * 10;
+        if (isHard) {
+          const bic = 90 + ang / 2;
+          return { unit, q: `점 I가 △ABC의 내심이고 ∠A = ${ang}°일 때, ∠BIC의 크기는?`, hint: '∠BIC = 90° + ∠A/2', ...makeChoices(`${bic}°`, [`${ang * 2}°`, `${180 - ang}°`, `${bic - 10}°`]) };
+        }
+        return { unit, q: `점 O가 △ABC의 외심이고 ∠A = ${ang}°일 때, ∠BOC의 크기는?`, hint: '∠BOC = 2∠A', ...makeChoices(`${ang * 2}°`, [`${90 + ang / 2}°`, `${180 - ang}°`, `${ang}°`]) };
+      }
+      if (unit === '이등변삼각형') {
+        if (Math.random() < 0.6) {
+          const rhsPool = [
+            { q: '두 직각삼각형에서 빗변의 길이와 한 예각의 크기가 같을 때의 합동 조건은?', hint: 'R(직각), H(빗변), A(각)', choices: ['RHA 합동', 'RHS 합동', 'SAS 합동', 'SSS 합동'], answer: 0 },
+            { q: '두 직각삼각형에서 빗변의 길이와 다른 한 변의 길이가 같을 때의 합동 조건은?', hint: 'R(직각), H(빗변), S(변)', choices: ['RHS 합동', 'RHA 합동', 'ASA 합동', 'SAS 합동'], answer: 0 }
+          ];
+          const picked = rhsPool[randInt(0, rhsPool.length - 1)];
+          const arr = [...picked.choices].sort(() => Math.random() - 0.5);
+          return { unit, q: picked.q, hint: picked.hint, choices: arr, answer: arr.indexOf(picked.choices[picked.answer]) };
+        }
+        const top = randInt(3, 12) * 10;
+        const base = (180 - top) / 2;
+        return { unit, q: `꼭지각의 크기가 ${top}°인 이등변삼각형의 한 밑각의 크기는?`, hint: `(180° - ${top}°) ÷ 2`, ...makeChoices(`${base}°`, [`${base - 5}°`, `${base + 5}°`, `${base + 10}°`]) };
+      }
+      if (unit.includes('피타고라스')) {
+        const triples = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15]];
+        const [s1, s2, h] = triples[randInt(0, triples.length - 1)];
+        const ch = makeChoices(isHard ? s2 : h, [1, -1, 2]);
+        if (unit === '피타고라스 활용') {
+          return { unit, q: `가로 ${s1}m, 세로 ${s2}m인 직사각형 화단을 대각선으로 가로지르는 길의 길이는?`, hint: `${s1}² + ${s2}² = ${h}²`, ...ch };
+        }
+        return { unit, q: isHard ? `빗변이 ${h}, 다른 한 변이 ${s1}인 직각삼각형의 나머지 한 변은?` : `직각을 낀 두 변이 ${s1}, ${s2}인 직각삼각형의 빗변은?`, hint: `${s1}² + ${s2}² = ${h}²`, ...ch };
+      }
+      if (unit === '삼각형의 무게중심') {
+        const gd = randInt(3, 9);
+        const total = gd * 3;
+        const ag = gd * 2;
+        return { unit, q: `무게중심 G를 지나는 중선 AD의 길이가 ${total}cm일 때, 선분 AG의 길이는?`, hint: 'AG : GD = 2 : 1', ...makeChoices(`${ag}cm`, [`${gd}cm`, `${ag + 2}cm`, `${total}cm`]) };
+      }
+      if (unit.includes('닮음')) {
+        const m = randInt(2, 4), n = m + 1;
+        const mode = randInt(0, 2);
+        if (mode === 0) {
+          const condPool = [
+            { q: '세 쌍의 대응변의 길이의 비가 같을 때의 닮음 조건은?', choices: ['SSS 닮음', 'SAS 닮음', 'AA 닮음', 'RHA 닮음'], answer: 0 },
+            { q: '두 쌍의 대응변의 길이의 비가 같고 끼인각이 같을 때의 닮음 조건은?', choices: ['SAS 닮음', 'SSS 닮음', 'AA 닮음', 'RHS 닮음'], answer: 0 },
+            { q: '두 쌍의 대응각의 크기가 각각 같을 때의 닮음 조건은?', choices: ['AA 닮음', 'SSS 닮음', 'SAS 닮음', 'ASA 닮음'], answer: 0 }
+          ];
+          const p = condPool[randInt(0, condPool.length - 1)];
+          const arr = [...p.choices].sort(() => Math.random() - 0.5);
+          return { unit, q: p.q, hint: 'S는 변, A는 각', choices: arr, answer: arr.indexOf(p.choices[p.answer]) };
+        }
+        if (mode === 1 || isHard) {
+          return { unit, q: `닮음비가 ${m} : ${n}인 두 입체도형의 부피의 비는?`, hint: '부피비 = m³ : n³', ...makeChoices(`${m**3} : ${n**3}`, [`${m**2} : ${n**2}`, `${m} : ${n}`, `${m*3} : ${n*3}`]) };
+        }
+        return { unit, q: `닮음비가 ${m} : ${n}인 두 도형의 넓이의 비는?`, hint: '넓이비 = m² : n²', ...makeChoices(`${m**2} : ${n**2}`, [`${m} : ${n}`, `${m*2} : ${n*2}`, `${m**2} : ${n}`]) };
+      }
+      if (unit === '평행사변형') {
+        const ang = randInt(5, 13) * 10;
+        const ans = 180 - ang;
+        return { unit, q: `평행사변형 ABCD에서 ∠A = ${ang}°일 때, 이웃한 ∠B의 크기는?`, hint: '이웃한 두 각의 합은 180°', ...makeChoices(`${ans}°`, [`${ang}°`, `${ans + 10}°`, `${ans - 10}°`]) };
+      }
+      if (unit === '사각형의 성질' || unit === '여러 가지 사각형') {
+        const propPool = [
+          { q: '평행사변형의 네 변의 중점을 차례로 연결해 만든 사각형은?', hint: '두 쌍의 대변이 평행', choices: ['평행사변형', '직사각형', '마름모', '등변사다리꼴'], answer: 0 },
+          { q: '등변사다리꼴의 네 변의 중점을 차례로 연결해 만든 사각형은?', hint: '두 대각선의 길이가 같음', choices: ['마름모', '직사각형', '정사각형', '평행사변형'], answer: 0 },
+          { q: '두 대각선의 길이가 같고 서로 수직이등분하는 사각형은?', hint: '직사각형 + 마름모', choices: ['정사각형', '직사각형', '마름모', '평행사변형'], answer: 0 },
+          { q: '직사각형이 정사각형이 되기 위한 조건은?', hint: '마름모 성질 추가', choices: ['두 대각선이 서로 수직이다', '두 대각선의 길이가 같다', '네 각이 모두 90°이다', '마주보는 변이 평행하다'], answer: 0 }
+        ];
+        const p = propPool[randInt(0, propPool.length - 1)];
+        const arr = [...p.choices].sort(() => Math.random() - 0.5);
+        return { unit, q: p.q, hint: p.hint, choices: arr, answer: arr.indexOf(p.choices[p.answer]) };
+      }
+      if (unit === '일차함수와 방정식') {
+        const a = randInt(1, 3), b = randInt(2, 6);
+        return { unit, q: `일차방정식 ${a}x + y = ${b} 를 y에 대하여 풀면?`, hint: `${a}x를 우변으로 이항하세요.`, ...makeChoices(`y = -${a}x + ${b}`, [`y = ${a}x + ${b}`, `y = -${a}x - ${b}`, `y = ${a}x - ${b}`]) };
+      }
+      if (unit === '일차함수 심화') {
+        const a = randInt(2, 5), b = randInt(1, 6);
+        return { unit, q: `일차함수 y = ${a}x + ${b} 의 그래프와 평행한 직선의 기울기는?`, hint: '평행하면 기울기가 같습니다.', ...makeChoices(a, [-a, b, a + 1]) };
+      }
+      if (unit === '경우의 수') {
+        const coins = randInt(2, 4);
+        return { unit, q: `동전 ${coins}개를 동시에 던질 때 나오는 모든 경우의 수는?`, hint: `2를 ${coins}번 곱하세요.`, ...makeChoices(2 ** coins, [2, -2, 4]) };
+      }
+      if (unit.includes('확률')) {
+        const n = randInt(2, 4), d = n + randInt(1, 3);
+        return { unit, q: `과녁을 맞출 확률이 ${n}/${d}인 선수가 한 번 쏠 때, 맞추지 못할 확률은?`, hint: `1 - ${n}/${d}`, ...makeChoices(`${d - n}/${d}`, [`${n}/${d}`, `1/${d}`, `${d - 1}/${d}`]) };
+      }
+      return null;
+    }
+
+    function pickUniqueQuizForTile(unit, isHard) {
+      const pool = isHard ? QUIZ_BANK.hard : QUIZ_BANK.basic;
+      const exact = pool.filter(item => item.unit === unit && !state.usedQuizTexts.has(item.q) && item.q !== state.lastQuizText);
+      if (exact.length > 0) {
+        const picked = exact[randInt(0, exact.length - 1)];
+        state.usedQuizTexts.add(picked.q);
+        state.lastQuizText = picked.q;
+        return picked;
+      }
+      for (let i = 0; i < 20; i++) {
+        const dyn = generateDynamicQuizForUnit(unit, isHard);
+        if (dyn && !state.usedQuizTexts.has(dyn.q) && dyn.q !== state.lastQuizText) {
+          state.usedQuizTexts.add(dyn.q);
+          state.lastQuizText = dyn.q;
+          return dyn;
+        }
+      }
+      const anyUnused = pool.filter(item => !state.usedQuizTexts.has(item.q) && item.q !== state.lastQuizText);
+      if (anyUnused.length > 0) {
+        const picked = anyUnused[randInt(0, anyUnused.length - 1)];
+        state.usedQuizTexts.add(picked.q);
+        state.lastQuizText = picked.q;
+        return picked;
+      }
+      const fallbackDyn = generateDynamicQuizForUnit(unit, isHard) || pool.find(item => item.unit === unit) || pool[0];
+      state.usedQuizTexts.add(fallbackDyn.q);
+      state.lastQuizText = fallbackDyn.q;
+      return fallbackDyn;
+    }
+
+    function startOrderSelection() {
+      state.players = [0, 1, 2, 3].map(id => ({
+        id,
+        name: ($(`pName${id}`).value || `${id + 1}모둠`).trim(),
+        coins: 1000,
+        pos: 0,
+        skipTurns: 0,
+        freeTollPass: 0,
+        extraRoll: false,
+        roll: randInt(1, 6)
+      })).sort((a, b) => b.roll - a.roll);
+
+      $('orderList').innerHTML = state.players.map((p, i) => `
+        <div class="p-3 rounded-2xl bg-slate-800 border-2 flex items-center justify-between" style="border-color:${PLAYER_COLORS[p.id]}">
+          <span class="font-black text-white">${i + 1}번 출발 · ${p.name}</span>
+          <span class="text-2xl">${DICE_FACES[p.roll - 1]}</span>
+        </div>
+      `).join('');
+
+      $('setupScreen').classList.add('hidden');
+      $('orderScreen').classList.remove('hidden');
+    }
+
+    function startMainGame() {
+      state.tiles = INITIAL_TILES.map(t => ({ ...t, owner: null, level: 0 }));
+      state.turnIdx = 0;
+      state.gameRemainingSec = state.totalMinutes * 60;
+      state.elapsedSec = 0;
+      state.feverSec = 0;
+      state.isMoving = false;
+      state.travelPickMode = false;
+      state.isGroupMode = false;
+      state.usedQuizTexts.clear();
+      state.lastQuizText = '';
+
+      $('orderScreen').classList.add('hidden');
+      $('gameScreen').classList.remove('hidden');
+      $('gameTimerDisplay').textContent = formatTime(state.gameRemainingSec);
+
+      renderBoard();
+      renderTurnBanner();
+      updateDicePermission();
+      startDiceTimer();
+      BGM.start();
+      if (window.pushRoomState) window.pushRoomState('🎮 게임을 시작했습니다! 주사위를 굴려 주세요.');
+    }
+
+    function stopDiceTimer() {
+      if (state.diceTimerId) {
+        clearInterval(state.diceTimerId);
+        state.diceTimerId = null;
+      }
+    }
+
+    function startDiceTimer() {
+      stopDiceTimer();
+      if (state.isMoving || state.travelPickMode || state.isGroupMode) return;
+      state.diceTimeLeft = 10;
+      const badge = $('diceTimerBadge');
+      if (badge) {
+        badge.textContent = `⏱ 제한시간 ${state.diceTimeLeft}초`;
+        badge.className = 'mt-2.5 px-3 py-1 rounded-full bg-slate-800 border border-amber-400/60 text-amber-300 text-sm font-black';
+      }
+      state.diceTimerId = setInterval(() => {
+        if (state.isMoving || state.travelPickMode || state.isGroupMode) {
+          stopDiceTimer();
+          return;
+        }
+        state.diceTimeLeft--;
+        if (badge) {
+          badge.textContent = `⏱ 제한시간 ${state.diceTimeLeft}초`;
+          if (state.diceTimeLeft <= 3) {
+            badge.className = 'mt-2.5 px-3 py-1 rounded-full bg-rose-600 border border-rose-300 text-white text-sm font-black animate-pulse';
+          }
+        }
+        if (state.diceTimeLeft <= 0) {
+          stopDiceTimer();
+          setTicker('⏰ 시간 초과! 자동으로 주사위를 굴립니다!');
+          rollDice();
+        }
+      }, 1000);
+    }
+
+    function renderTurnBanner() {
+      const p = state.players[state.turnIdx];
+      if (!p) return;
+      $('turnBanner').innerHTML = `
+        <span class="w-4 h-4 rounded-full inline-block" style="background:${PLAYER_COLORS[p.id]}"></span>
+        <span>${p.name}</span>
+        <span class="text-xs text-slate-400 font-bold">차례 ${p.skipTurns > 0 ? '(무인도 쉼)' : ''}</span>
+      `;
+    }
+
+    function renderBoard() {
+      const grid = $('boardGrid');
+      grid.innerHTML = '';
+      state.tiles.forEach((tile, idx) => {
+        const [col, row] = BOARD_COORDS[idx];
+        const div = document.createElement('div');
+        div.id = `tile-${tile.id}`;
+        div.className = 'tile bg-slate-800/95';
+        div.style.gridColumn = col + 1;
+        div.style.gridRow = row + 1;
+
+        if (tile.owner !== null) {
+          div.style.backgroundColor = `${PLAYER_COLORS[tile.owner]}66`;
+          div.style.borderColor = PLAYER_COLORS[tile.owner];
+          div.style.borderWidth = '3px';
+          div.style.boxShadow = `0 0 12px ${PLAYER_COLORS[tile.owner]}88, inset 0 0 8px ${PLAYER_COLORS[tile.owner]}44`;
+        } else {
+          div.style.borderColor = 'rgba(255, 255, 255, 0.14)';
+          div.style.borderWidth = '2px';
+        }
+
+        const currentP = state.players[state.turnIdx];
+        if (currentP && currentP.pos === tile.id) div.classList.add('piece-spotlight');
+        if (state.travelPickMode && tile.type === 'land') {
+          div.classList.add('travel-target');
+          div.onclick = () => selectTravelDestination(tile.id);
+        }
+
+        const playersHere = state.players.filter(pl => pl.pos === tile.id);
+        const tokensHtml = playersHere.map(pl => `
+          <span class="w-6 h-6 rounded-full border-2 border-white text-xs font-black text-white flex items-center justify-center shadow" style="background:${PLAYER_COLORS[pl.id]}">${pl.name[0]}</span>
+        `).join('');
+
+        const bldgBadgeHtml = tile.level > 0
+          ? `<div class="flex items-center justify-center gap-1 mt-0.5 px-1.5 py-0.5 rounded-lg bg-slate-950/75 border border-white/40 shadow-md">
+               <span class="text-base sm:text-lg drop-shadow">${BLDG_ICONS[tile.level]}</span>
+               <span class="text-[10px] sm:text-[11px] font-black text-amber-200 tracking-tight">${BLDG_NAMES[tile.level]}</span>
+             </div>`
+          : '';
+
+        div.innerHTML = `
+          <div class="flex items-start justify-between gap-1">
+            <span class="text-xs sm:text-[13px] font-black text-white leading-tight break-keep">${tile.name}</span>
+          </div>
+          ${bldgBadgeHtml}
+          <div class="flex items-end justify-between gap-1 mt-1">
+            <span class="text-[11px] font-bold text-amber-300">${tile.price > 0 ? `${tile.price}` : ''}</span>
+            <div class="flex -space-x-1">${tokensHtml}</div>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+      renderRanking();
+    }
+
+    function renderRanking() {
+      const sorted = [...state.players].map(p => {
+        const landVal = state.tiles.filter(t => t.owner === p.id).reduce((s, t) => s + t.price * t.level, 0);
+        return { ...p, total: p.coins + landVal };
+      }).sort((a, b) => b.total - a.total);
+
+      $('rankingList').innerHTML = sorted.map((p, i) => {
+        const fl = state.coinFloats[p.id];
+        return `
+          <div class="relative p-3.5 rounded-2xl bg-slate-800 border-l-4 flex items-center justify-between" style="border-color:${PLAYER_COLORS[p.id]}">
+            <div>
+              <div class="text-sm sm:text-base font-black text-white">${i + 1}위 · ${p.name}</div>
+              <div class="text-xs font-bold text-slate-400">총 자산 ${p.total}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-base sm:text-lg font-black text-amber-300">${p.coins}</div>
+              ${fl ? `<div class="coin-float absolute -top-2 right-2 text-xl font-black" style="color:${fl.color}">${fl.text}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function rollDice() {
+      if (state.isMoving || state.travelPickMode) return;
+      const p = state.players[state.turnIdx];
+      if (p.skipTurns > 0) {
+        p.skipTurns--;
+        setTicker(`🏝 ${p.name}님은 무인도에서 1턴 쉽니다!`);
+        finishAction();
+        return;
+      }
+      state.isMoving = true;
+      Sound.dice();
+      $('diceDisplay').classList.add('dice-roll');
+      const roll1 = randInt(1, 6);
+      const roll2 = randInt(1, 6);
+      const total = roll1 + roll2;
+      setTimeout(() => {
+        $('diceDisplay').classList.remove('dice-roll');
+        $('diceDisplay').textContent = `${DICE_FACES[roll1 - 1]} ${DICE_FACES[roll2 - 1]}`;
+        $('diceDisplayMob').textContent = `${DICE_FACES[roll1 - 1]} ${DICE_FACES[roll2 - 1]}`;
+        $('diceResultText').textContent = `${p.name}: ${roll1} + ${roll2} = ${total}칸 이동!`;
+        $('diceResultTextMob').textContent = `${roll1}+${roll2}=${total}칸 이동!`;
+        movePlayerSteps(p, total);
+      }, 420);
+    }
+
+    function movePlayerSteps(p, steps) {
+      let left = steps;
+      const stepTimer = setInterval(() => {
+        p.pos = (p.pos + 1) % state.tiles.length;
+        Sound.step();
+        if (p.pos === 0) {
+          changeCoins(p, 200);
+          setTicker(`🎉 ${p.name}님 출발점 통과! +200코인!`);
+        }
+        renderBoard();
+        left--;
+        if (left <= 0) {
+          clearInterval(stepTimer);
+          state.isMoving = false;
+          handleTileLanding(p, state.tiles[p.pos]);
+        }
+      }, 340);
+    }
+
+    function selectTravelDestination(tileId) {
+      state.travelPickMode = false;
+      const p = state.players[state.turnIdx];
+      changeCoins(p, -100);
+      p.pos = tileId;
+      renderBoard();
+      handleTileLanding(p, state.tiles[tileId]);
+    }
+
+    function handleTileLanding(p, tile) {
+      if (tile.type === 'start') {
+        finishAction();
+      } else if (tile.type === 'tax') {
+        const taxAmount = tile.toll || 150;
+        changeCoins(p, -taxAmount);
+        Sound.wrong();
+        setTicker(`💸 ${p.name}님 세금 징수 칸 도착! -${taxAmount}코인 납부`);
+        showEvent('💸', '세금 징수!', `${p.name}님이 세금 ${taxAmount}코인을 납부했습니다.`, finishAction);
+      } else if (tile.type === 'island') {
+        p.skipTurns = 1;
+        showEvent('🏝', '무인도에 갇혔어요!', `${p.name}님은 다음 1턴을 쉬어야 합니다.`, finishAction);
+      } else if (tile.type === 'travel') {
+        if (p.coins >= 100) {
+          state.travelPickMode = true;
+          renderBoard();
+          setTicker(`✈️ ${p.name}님! 보드판의 빛나는 땅을 클릭해 순간이동하세요! (-100코인)`);
+        } else {
+          showEvent('✈️', '세계여행 비용 부족!', '100코인이 부족해 이동할 수 없습니다.', finishAction);
+        }
+      } else if (tile.type === 'group') {
+        openGroupModal(false);
+      } else if (tile.type === 'chance') {
+        const myTiles = state.tiles.filter(t => t.owner === p.id);
+        const events = ['nonsense', 'nonsense', 'scholarship', 'startJump', 'worldTravel', 'freeToll', 'extraTurn'];
+        if (myTiles.length > 0) {
+          events.push('freeUpgrade');
+          events.push('goMyLand');
+        }
+        const pick = events[randInt(0, events.length - 1)];
+
+        if (pick === 'nonsense') {
+          const nq = NONSENSE_QUIZZES[randInt(0, NONSENSE_QUIZZES.length - 1)];
+          const shuffledChoices = [...nq.choices].sort(() => Math.random() - 0.5);
+          const choicesHtml = shuffledChoices.map((c, idx) => `
+            <button data-ans="${c}" class="nonsense-choice w-full py-4 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 text-white font-black text-xl sm:text-2xl cursor-pointer">${idx + 1}. ${c}</button>
+          `).join('');
+          showEvent('🤣', '황금 넌센스 퀴즈!', nq.q, null, `
+            <div class="grid grid-cols-2 gap-3">${choicesHtml}</div>
+            <div id="nonsenseResult" class="hidden text-xl sm:text-2xl font-black p-3.5 rounded-2xl"></div>
+          `);
+          $('btnEventClose').classList.add('hidden');
+          document.querySelectorAll('.nonsense-choice').forEach(btn => {
+            btn.onclick = () => {
+              document.querySelectorAll('.nonsense-choice').forEach(b => b.disabled = true);
+              const res = $('nonsenseResult');
+              res.classList.remove('hidden');
+              if (btn.dataset.ans === nq.a) {
+                Sound.correct();
+                changeCoins(p, 200);
+                res.className = 'text-base font-black p-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400';
+                res.textContent = `정답(${nq.a})! +200코인 획득!`;
+              } else {
+                Sound.wrong();
+                res.className = 'text-base font-black p-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-400';
+                res.textContent = `아쉬워요! 정답은 '${nq.a}'입니다.`;
+              }
+              $('btnEventClose').classList.remove('hidden');
+              $('btnEventClose').onclick = () => {
+                $('eventModal').classList.add('hidden');
+                finishAction();
+              };
+            };
+          });
+        } else if (pick === 'scholarship') {
+          changeCoins(p, 200);
+          showEvent('🎓', '수학 장학금!', `${p.name}님에게 +200코인이 지급되었습니다!`, finishAction);
+        } else if (pick === 'startJump') {
+          p.pos = 0;
+          changeCoins(p, 200);
+          renderBoard();
+          showEvent('🚀', '출발점 직행!', '출발점으로 이동하고 +200코인을 받습니다!', finishAction);
+        } else if (pick === 'freeUpgrade') {
+          const target = myTiles[randInt(0, myTiles.length - 1)];
+          if (target.level < 4) target.level++;
+          renderBoard();
+          showEvent('🏗️', '무료 증축 찬스!', `${target.name} 건물이 ${BLDG_NAMES[target.level]}(으)로 무료 업그레이드되었습니다!`, finishAction);
+        } else if (pick === 'goMyLand') {
+          const target = myTiles[randInt(0, myTiles.length - 1)];
+          p.pos = target.id;
+          renderBoard();
+          showEvent('🏠', '내 땅으로 이동!', `${target.name}(으)로 즉시 이동합니다!`, () => handleTileLanding(p, target));
+        } else if (pick === 'worldTravel') {
+          state.travelPickMode = true;
+          renderBoard();
+          showEvent('✈️', '황금 세계여행권!', `${p.name}님! 보드판의 빛나는 땅을 클릭해 무료로 순간이동하세요!`, null);
+          setTicker(`✈️ ${p.name}님! 보드판의 빛나는 땅을 클릭해 순간이동하세요!`);
+        } else if (pick === 'freeToll') {
+          p.freeTollPass = (p.freeTollPass || 0) + 1;
+          showEvent('🎫', '통행료 면제권 획득!', `${p.name}님이 다음 상대 땅 통행료를 1회 무료로 면제받습니다!`, finishAction);
+        } else if (pick === 'extraTurn') {
+          p.extraRoll = true;
+          showEvent('🎲', '주사위 한 번 더!', `${p.name}님이 이 턴이 끝나고 주사위를 한 번 더 굴릴 수 있습니다!`, finishAction);
+        }
+      } else if (tile.type === 'land') {
+        if (tile.owner === null) {
+          if (p.coins < tile.price) {
+            const myTiles = state.tiles.filter(t => t.owner === p.id);
+            if (myTiles.length > 0) openSellModal(p, tile, myTiles);
+            else showEvent('💸', '코인 부족!', `${tile.name}을 구매할 코인이 부족합니다.`, finishAction);
+          } else {
+            openQuizModal(p, tile, 'buy');
+          }
+        } else if (tile.owner === p.id) {
+          if (tile.level < 4) openQuizModal(p, tile, 'upgrade');
+          else showEvent('🏰', '랜드마크 도착!', '이미 최고 단계입니다!', finishAction);
+        } else {
+          const owner = state.players.find(pl => pl.id === tile.owner);
+          const baseToll = tile.toll * Math.max(1, tile.level);
+          const tollAmount = state.feverSec > 0 ? baseToll * 2 : baseToll;
+          if (p.freeTollPass > 0) {
+            p.freeTollPass--;
+            showEvent('🎫', '통행료 면제권 사용!', `${owner.name}님의 ${tile.name} 통행료(${tollAmount}코인)를 무료로 면제받았습니다!`, finishAction);
+            return;
+          }
+          $('tollAlertTitle').textContent = `${owner.name}님의 땅 도착!`;
+          $('tollAlertDesc').textContent = `${tile.name} (${BLDG_NAMES[tile.level]}) 통행료: ${tollAmount}코인${state.feverSec > 0 ? ' (속보 2배 적용!)' : ''}`;
+          $('tollAlertModal').classList.remove('hidden');
+          $('btnTollProceed').onclick = () => {
+            $('tollAlertModal').classList.add('hidden');
+            openQuizModal(p, tile, 'toll', tollAmount);
+          };
+        }
+      }
+    }
+
+    let quizTimerId = null;
+
+    function openSellModal(p, targetTile, myTiles) {
+      $('sellModalDesc').textContent = `${targetTile.name}(${targetTile.price}코인) 구매를 위해 내 땅을 팔아보세요!`;
+      const list = $('sellTileList');
+      list.innerHTML = '';
+      myTiles.forEach(t => {
+        const sellVal = Math.round(t.price * 0.8 * t.level);
+        const btn = document.createElement('button');
+        btn.className = 'w-full p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 flex justify-between font-bold text-sm cursor-pointer';
+        btn.innerHTML = `<span>${t.name} (${BLDG_NAMES[t.level]})</span><span class="text-emerald-300">+${sellVal}코인</span>`;
+        btn.onclick = () => {
+          t.owner = null; t.level = 0;
+          changeCoins(p, sellVal);
+          $('sellModal').classList.add('hidden');
+          renderBoard();
+          handleTileLanding(p, targetTile);
+        };
+        list.appendChild(btn);
+      });
+      $('sellModal').classList.remove('hidden');
+      $('btnSkipSell').onclick = () => {
+        $('sellModal').classList.add('hidden');
+        finishAction();
+      };
+    }
+
+    function openQuizModal(p, tile, mode, tollAmount = 0) {
+      const isHard = mode === 'upgrade';
+      const item = pickUniqueQuizForTile(tile.name, isHard);
+      $('quizBadge').textContent = isHard ? '심화 증축 문제' : (mode === 'toll' ? '방어 문제 (맞추면 반값!)' : '기본 구매 문제');
+      $('quizUnit').textContent = item.unit;
+      $('quizQuestion').textContent = item.q;
+      $('quizHint').textContent = `💡 개념 힌트: ${item.hint}`;
+      $('quizHint').classList.remove('hidden');
+      const diag = $('quizDiagram');
+      if (tile.name.includes('무게중심')) {
+        diag.innerHTML = `
+          <svg viewBox="0 0 240 165" class="w-full max-w-xs mx-auto bg-slate-800/70 rounded-2xl border border-slate-600 p-2">
+            <polygon points="120,18 28,142 212,142" fill="none" stroke="#38bdf8" stroke-width="3" />
+            <line x1="120" y1="18" x2="120" y2="142" stroke="#facc15" stroke-width="2" stroke-dasharray="5,4" />
+            <line x1="28" y1="142" x2="166" y2="80" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4" />
+            <line x1="212" y1="142" x2="74" y2="80" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4" />
+            <circle cx="120" cy="100" r="5" fill="#f43f5e" />
+            <text x="120" y="13" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">A</text>
+            <text x="18" y="148" fill="#ffffff" font-size="13" font-weight="bold">B</text>
+            <text x="216" y="148" fill="#ffffff" font-size="13" font-weight="bold">C</text>
+            <text x="120" y="158" fill="#facc15" font-size="12" font-weight="bold" text-anchor="middle">D (중점)</text>
+            <text x="130" y="102" fill="#fda4af" font-size="13" font-weight="bold">G (무게중심)</text>
+          </svg>
+        `;
+        diag.classList.remove('hidden');
+      } else {
+        diag.innerHTML = '';
+        diag.classList.add('hidden');
+      }
+      $('quizFeedback').classList.add('hidden');
+      $('quizPostActions').classList.add('hidden');
+      $('quizPostActions').innerHTML = '';
+
+      let timeLeft = isHard ? 30 : 20;
+      $('quizTimer').textContent = `${timeLeft}초`;
+      if (quizTimerId) clearInterval(quizTimerId);
+      quizTimerId = setInterval(() => {
+        timeLeft--;
+        $('quizTimer').textContent = `${timeLeft}초`;
+        if (timeLeft <= 0) {
+          clearInterval(quizTimerId);
+          resolveQuiz(false, p, tile, mode, tollAmount);
+        }
+      }, 1000);
+
+      const box = $('quizChoices');
+      box.innerHTML = '';
+      item.choices.forEach((c, idx) => {
+        const b = document.createElement('button');
+        b.className = 'p-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-500 text-white font-black text-xl sm:text-2xl transition cursor-pointer';
+        b.textContent = `${idx + 1}. ${c}`;
+        b.onclick = () => {
+          clearInterval(quizTimerId);
+          resolveQuiz(idx === item.answer, p, tile, mode, tollAmount);
+        };
+        box.appendChild(b);
+      });
+
+      $('btnQuizHint').onclick = () => $('quizHint').classList.toggle('hidden');
+      $('quizModal').classList.remove('hidden');
+    }
+
+    function resolveQuiz(correct, p, tile, mode, tollAmount) {
+      const fb = $('quizFeedback');
+      const post = $('quizPostActions');
+      fb.classList.remove('hidden');
+      post.classList.remove('hidden');
+      Array.from($('quizChoices').children).forEach(b => b.disabled = true);
+
+      if (correct) {
+        Sound.correct();
+        fb.className = 'text-center text-base font-black p-3 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400';
+        if (mode === 'buy') {
+          changeCoins(p, -tile.price);
+          tile.owner = p.id;
+          tile.level = 1;
+          renderBoard();
+          fb.textContent = `정답! ${tile.name} 주택 구매 완료!`;
+          post.innerHTML = `
+            <button id="btnBuildNow" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black cursor-pointer">🚀 바로 빌딩 증축 도전!</button>
+            <button id="btnEndQuiz" class="px-5 py-2.5 rounded-xl bg-slate-700 text-white font-bold cursor-pointer">여기서 멈추기</button>
+          `;
+          $('btnBuildNow').onclick = () => {
+            $('quizModal').classList.add('hidden');
+            openQuizModal(p, tile, 'upgrade');
+          };
+          $('btnEndQuiz').onclick = () => { $('quizModal').classList.add('hidden'); finishAction(); };
+          return;
+        } else if (mode === 'upgrade') {
+          tile.level = Math.min(4, tile.level + 1);
+          renderBoard();
+          if (tile.level === 2) {
+            fb.textContent = `정답! ${tile.name} 빌딩(2단계) 증축 완료! (호텔·랜드마크는 재도착 시 도전 가능)`;
+          } else {
+            fb.textContent = `정답! ${BLDG_NAMES[tile.level]}(으)로 증축 성공!`;
+          }
+        } else {
+          const half = Math.round(tollAmount / 2);
+          const owner = state.players.find(pl => pl.id === tile.owner);
+          changeCoins(p, -half);
+          changeCoins(owner, half);
+          fb.textContent = `정답! 통행료 반값(${half}코인)만 지불했습니다!`;
+        }
+      } else {
+        Sound.wrong();
+        fb.className = 'text-center text-base font-black p-3 rounded-2xl bg-rose-500/20 text-rose-300 border border-rose-400';
+        if (mode === 'toll') {
+          const owner = state.players.find(pl => pl.id === tile.owner);
+          changeCoins(p, -tollAmount);
+          changeCoins(owner, tollAmount);
+          fb.textContent = `오답! 통행료 ${tollAmount}코인을 지불했습니다.`;
+        } else {
+          fb.textContent = '아쉬워요! 다음 기회에 다시 도전하세요.';
+        }
+      }
+
+      post.innerHTML = `<button id="btnEndQuiz" class="px-6 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black cursor-pointer">확인</button>`;
+      $('btnEndQuiz').onclick = () => { $('quizModal').classList.add('hidden'); finishAction(); };
+    }
+
+    function openGroupModal(forceHigh = false) {
+      state.isGroupMode = true;
+      BGM.start();
+      const useHigh = forceHigh || (state.groupTurnCount % 2 === 1);
+      state.groupTurnCount++;
+      const pool = useHigh ? GROUP_CHALLENGES_HIGH : GROUP_CHALLENGES_MID;
+      const used = useHigh ? state.usedGroupHighIdx : state.usedGroupMidIdx;
+      if (used.length >= pool.length) used.length = 0;
+      const avail = pool.map((_, i) => i).filter(i => !used.includes(i));
+      const idx = avail[randInt(0, avail.length - 1)];
+      used.push(idx);
+      const item = pool[idx];
+
+      $('groupUnit').textContent = `${item.unit} (${useHigh ? '상' : '중상'})`;
+      $('groupQuestion').textContent = item.q;
+      const gDiag = $('groupDiagram');
+      if (item.diagram) {
+        gDiag.innerHTML = item.diagram;
+        gDiag.classList.remove('hidden');
+      } else {
+        gDiag.innerHTML = '';
+        gDiag.classList.add('hidden');
+      }
+      $('groupHintBox').textContent = `💡 힌트: ${item.hint}`;
+      $('groupHintBox').classList.remove('hidden');
+      $('groupAnswerBox').textContent = `정답: ${item.answer}`;
+      $('groupAnswerBox').classList.add('hidden');
+      $('groupWinnerLabel').textContent = useHigh
+        ? '⚔️ 상 난이도! 정답을 맞춘 팀을 선택하면 상대 팀 땅을 뺏을 수 있어요!'
+        : '🏆 중상 난이도! 정답을 맞춘 팀만 +200코인을 받습니다.';
+
+      const closeGroup = () => {
+        $('groupModal').classList.add('hidden');
+        state.isGroupMode = false;
+        BGM.start();
+      };
+
+      const winnerBtns = $('groupWinnerBtns');
+      winnerBtns.innerHTML = '';
+      state.players.forEach(pl => {
+        const b = document.createElement('button');
+        b.className = 'py-2.5 px-3 rounded-xl text-white font-black text-sm border-2 border-white/60 hover:scale-105 transition cursor-pointer';
+        b.style.background = PLAYER_COLORS[pl.id];
+        b.textContent = `${pl.name} 정답!`;
+        b.onclick = () => {
+          Sound.correct();
+          closeGroup();
+          const enemyTiles = state.tiles.filter(t => t.owner !== null && t.owner !== pl.id);
+          if (useHigh && enemyTiles.length > 0) openStealModal(pl, enemyTiles);
+          else {
+            changeCoins(pl, 200);
+            setTicker(`🎉 모둠전 정답! ${pl.name}님만 +200코인!`);
+            renderBoard();
+          }
+        };
+        winnerBtns.appendChild(b);
+      });
+
+      $('groupModal').classList.remove('hidden');
+      $('btnGroupHint').onclick = () => $('groupHintBox').classList.toggle('hidden');
+      $('btnGroupReveal').onclick = () => $('groupAnswerBox').classList.toggle('hidden');
+      $('btnGroupFail').onclick = closeGroup;
+    }
+
+    function openStealModal(winner, enemyTiles) {
+      $('stealDesc').textContent = `${winner.name}님! 뺏고 싶은 상대 팀 땅을 선택하세요!`;
+      const list = $('stealList');
+      list.innerHTML = '';
+      enemyTiles.forEach(t => {
+        const owner = state.players.find(pl => pl.id === t.owner);
+        const btn = document.createElement('button');
+        btn.className = 'p-3 rounded-xl text-white font-bold text-sm border-2 border-white/50 hover:scale-105 transition cursor-pointer';
+        btn.style.background = PLAYER_COLORS[t.owner];
+        btn.textContent = `${t.name} (${owner.name})`;
+        btn.onclick = () => {
+          t.owner = winner.id;
+          $('stealModal').classList.add('hidden');
+          renderBoard();
+          const el = $(`tile-${t.id}`);
+          if (el) el.classList.add('tile-stolen');
+          setTicker(`⚔️ ${winner.name}님이 ${t.name} 땅을 빼앗았습니다!`);
+        };
+        list.appendChild(btn);
+      });
+      $('stealModal').classList.remove('hidden');
+      $('btnSkipSteal').onclick = () => $('stealModal').classList.add('hidden');
+    }
+
+    function triggerBreakingNews() {
+      Sound.newsAlert();
+      BGM.nextTrack();
+      const banner = $('breakingBanner');
+      const events = [
+        () => {
+          state.feverSec = 60;
+          $('feverBadge').classList.remove('hidden');
+          return '🚨 [긴급 속보] 60초 동안 모든 땅 통행료 2배 폭등!';
+        },
+        () => {
+          state.players.forEach(pl => changeCoins(pl, 150));
+          return '🎉 [긴급 속보] 교육청 특별 지원! 전 모둠 +150코인!';
+        },
+        () => {
+          state.players.forEach(pl => changeCoins(pl, -100));
+          return '💸 [긴급 속보] 급작스러운 세금 징수! 전 모둠 -100코인!';
+        },
+        () => {
+          const sorted = [...state.players].map(p => ({ p, total: p.coins + state.tiles.filter(t => t.owner === p.id).reduce((s, t) => s + t.price * t.level, 0) })).sort((a, b) => b.total - a.total);
+          changeCoins(sorted[0].p, -150);
+          return `⚖️ [긴급 속보] 선두 견제! 현재 1위 ${sorted[0].p.name} -150코인!`;
+        },
+        () => {
+          const sorted = [...state.players].map(p => ({ p, total: p.coins + state.tiles.filter(t => t.owner === p.id).reduce((s, t) => s + t.price * t.level, 0) })).sort((a, b) => a.total - b.total);
+          changeCoins(sorted[0].p, 250);
+          return `🚀 [긴급 속보] 역전의 기회! 현재 꼴찌 ${sorted[0].p.name} +250코인!`;
+        },
+        () => {
+          state.players.forEach(pl => {
+            const cnt = state.tiles.filter(t => t.owner === pl.id).length;
+            if (cnt > 0) changeCoins(pl, cnt * 50);
+          });
+          return '🏠 [긴급 속보] 부동산 배당금! 보유 땅 1개당 +50코인 지급!';
+        },
+        () => {
+          state.players.forEach(pl => { pl.freeTollPass = (pl.freeTollPass || 0) + 1; });
+          return '🎫 [긴급 속보] 전 모둠에 통행료 면제권 1장씩 지급!';
+        }
+      ];
+      const msg = events[randInt(0, events.length - 1)]();
+      banner.textContent = msg;
+      banner.classList.remove('hidden');
+      setTicker(msg);
+      renderBoard();
+      setTimeout(() => banner.classList.add('hidden'), 5000);
+    }
+
+    function showEvent(emoji, title, desc, onClose, extraHtml = '') {
+      $('eventEmoji').textContent = emoji;
+      $('eventTitle').textContent = title;
+      $('eventDesc').textContent = desc;
+      $('eventExtra').innerHTML = extraHtml;
+      $('btnEventClose').classList.remove('hidden');
+      $('eventModal').classList.remove('hidden');
+      $('btnEventClose').onclick = () => {
+        $('eventModal').classList.add('hidden');
+        if (onClose) onClose();
+      };
+    }
+
+    function finishAction() {
+      const cur = state.players[state.turnIdx];
+      if (cur && cur.extraRoll) {
+        cur.extraRoll = false;
+        setTicker(`🎲 ${cur.name}님! 주사위를 한 번 더 굴립니다!`);
+        renderTurnBanner();
+        renderBoard();
+        updateDicePermission();
+        startDiceTimer();
+        if (window.pushRoomState) window.pushRoomState();
+        return;
+      }
+      state.turnIdx = (state.turnIdx + 1) % state.players.length;
+      renderTurnBanner();
+      renderBoard();
+      updateDicePermission();
+      startDiceTimer();
+      if (window.pushRoomState) window.pushRoomState();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.time-opt').forEach(btn => {
+        btn.onclick = () => {
+          state.totalMinutes = Number(btn.dataset.min);
+          document.querySelectorAll('.time-opt').forEach(b => b.className = 'time-opt px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm font-bold hover:border-amber-400 cursor-pointer');
+          btn.className = 'time-opt px-4 py-2 rounded-xl bg-amber-400 text-slate-950 border border-amber-300 text-sm font-black cursor-pointer';
+        };
+      });
+      $('btnGoOrder').onclick = startOrderSelection;
+      $('btnStartGame').onclick = startMainGame;
+      $('btnRollDice').onclick = rollDice;
+      $('btnRollDiceMob').onclick = rollDice;
+      $('btnForceNews').onclick = triggerBreakingNews;
+      $('btnForceGroup').onclick = () => openGroupModal(true);
+      $('btnNextTrack').onclick = () => BGM.nextTrack();
+      $('btnBgm').onclick = () => {
+        BGM.enabled = !BGM.enabled;
+        $('btnBgm').textContent = BGM.enabled ? '🎵 BGM ON' : '🔇 BGM OFF';
+        BGM.enabled ? BGM.start() : BGM.stop();
+      };
+      $('btnSound').onclick = () => {
+        Sound.enabled = !Sound.enabled;
+        $('btnSound').textContent = Sound.enabled ? '🔊 효과음 ON' : '🔈 효과음 OFF';
+      };
+      $('btnRestart').onclick = () => location.reload();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindEvents);
+    else bindEvents();
+  </script>
+</body>
+</html>
